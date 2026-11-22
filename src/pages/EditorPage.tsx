@@ -89,10 +89,14 @@ export function EditorPage() {
 
   const updateSelected = (patch: Partial<MangaRegion>) => {
     if (!page || !selectedId) return
+    const resolvedPatch =
+      patch.sourceText?.trim()
+        ? { ...patch, needsReview: false, reviewReason: undefined }
+        : patch
     setPage({
       ...page,
       regions: page.regions.map((region) =>
-        region.id === selectedId ? { ...region, ...patch } : region,
+        region.id === selectedId ? { ...region, ...resolvedPatch } : region,
       ),
     })
     setLocalEditVersion((version) => version + 1)

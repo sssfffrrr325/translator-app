@@ -2,7 +2,7 @@
 
 更新日期：2026-11-22
 
-当前版本：1.4.2（versionCode 10）
+当前版本：1.4.3（versionCode 11）
 
 项目根目录：`C:\Users\sssfffrrr\Desktop\临时文件\translator app`
 
@@ -103,6 +103,7 @@ Capacitor WebView: android/app/src/main/assets/public
 
 - `src/processing/autoPipeline.ts`：整章 OCR → 术语发现 → 逐页翻译。
 - `src/processing/ocrGrouping.ts`：OCR 行合并为气泡级区域。
+- `src/processing/textNormalization.ts`：OCR 重复碎片清理和中文译文重排。
 - `src/processing/jobQueue.ts`：作品级翻译任务互斥和跨作品顺序队列。
 - `src/processing/ProcessingContext.tsx`：把管线接入 React 全局状态。
 - `src/platform/localOcr.ts`：调用原生 OCR/视觉插件。
@@ -126,6 +127,9 @@ Capacitor WebView: android/app/src/main/assets/public
   - ML Kit 日文 OCR。
   - ML Kit Image Labeling。
   - ML Kit Face Detection。
+- `android/app/src/main/java/com/manyitai/mobile/BubbleDetector.java`：
+  - BubblePop FP16 ONNX 推理。
+  - 气泡概率/置信度解码和连通域 bbox。
 - `android/app/src/main/java/com/manyitai/mobile/ComicBrowserPlugin.java`：
   - 启动浏览器 Activity。
   - 使用 WebView Cookie 和 Referer 下载图片。
@@ -224,8 +228,12 @@ Capacitor WebView: android/app/src/main/assets/public
   backgroundColor: string
   rotation: number
   isLocked: boolean
+  needsReview?: boolean
+  reviewReason?: string
 }
 ```
+
+`needsReview` 用于标记“气泡检测成功，但本地 OCR 无法得到可靠文本”的区域；阅读页显示“待补译”，编辑页可人工补字。
 
 ### `GlossaryEntry`
 
@@ -402,6 +410,15 @@ settings: key
 - 遍历 `TextBlock → TextLine`。
 - 返回逐行 bbox 和 `blockId`。
 - 根据 `height > width * 1.35` 推断竖排。
+
+### 气泡检测与补识别
+
+1. `BubbleDetector` 将页面灰度化并等比缩放到 `768×1024`，使用固定均值和标准差归一化。
+2. 模型输入为 FP16 `1×1024×768×1`，输出通道 0 为气泡概率、通道 2 为置信度。
+3. 概率经过 sigmoid、阈值和连通域分析后转换为页面归一化 bbox。
+4. 对文字覆盖不足的气泡执行原图裁剪、自适应二值化和反向旋转 OCR。
+5. 气泡内 OCR 结果按气泡实例合并成一个翻译区域。
+6. 仍未获得文字的气泡会保留为 `needsReview` 待补译框。
 
 ### 本地视觉实现
 
@@ -687,7 +704,7 @@ pnpm android:emulator
 当前输出：
 
 ```text
-dist-apk\manyitai-1.4.2-debug.apk
+dist-apk\manyitai-1.4.3-debug.apk
 ```
 
 Android 工具：
@@ -704,13 +721,13 @@ AVD: Manyitai_API36
 1. 启动 `Manyitai_API36`。
 2. 等待 `sys.boot_completed=1`。
 3. 根据宿主机代理设置配置模拟器代理。
-4. 安装当前 1.4.2 APK。
+4. 安装当前 1.4.3 APK。
 5. 启动 `com.manyitai.mobile/.MainActivity`。
 
 当前自动化测试基线：
 
 - 12 个测试文件。
-- 58 项测试。
+- 61 项测试。
 - 覆盖页面、存储、术语、视觉提示、OCR 合并、翻译请求和自动管线。
 
 ## 19. AI Agent 修改规则
@@ -754,8 +771,8 @@ pnpm android:debug
 
 ## 20. 当前已知限制
 
-1. `bubble-pop-fp16.onnx` 已打包，但尚未接入 Android 推理。
-2. 气泡仍主要由 OCR 行空间聚合得到，没有真正的实例 mask。
+1. BubblePop 已用于气泡检测、气泡内补识别和漏识别兜底，但尚未把实例 mask 用于最终蒙版渲染。
+2. 若极小竖排文字经过多倍率、旋转和二值化后仍无法识别，会保留“待补译”区域供人工补字。
 3. ML Kit 图像标签和脸部检测是通用模型，对漫画人物识别能力有限。
 4. 当前不会自动生成章节摘要；`chapterSummary` 只是已预留字段。
 5. 术语自动发现会产生候选，仍需用户校对准确性。

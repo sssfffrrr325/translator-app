@@ -101,6 +101,30 @@ describe('移动端文字排布', () => {
     expect(horizontal.orientation).toBe('horizontal')
   })
 
+  it('检测到气泡但未识别出文字时保留待补译区域', () => {
+    const [region] = toMangaRegions(
+      {
+        engine: 'test',
+        regions: [
+          {
+            sourceText: '',
+            x: 400,
+            y: 900,
+            width: 80,
+            height: 100,
+            orientation: 'vertical',
+            needsReview: true,
+            reviewReason: '本地 OCR 未识别出文字',
+          },
+        ],
+      },
+      { width: 864, height: 1200 },
+    )
+
+    expect(region.needsReview).toBe(true)
+    expect(region.reviewReason).toBe('本地 OCR 未识别出文字')
+  })
+
   it('蒙版会按行框增加安全边距，并保持画面内坐标', () => {
     const mask = fitRegionMask(
       {

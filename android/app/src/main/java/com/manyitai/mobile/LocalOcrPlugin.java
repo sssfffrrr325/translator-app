@@ -2,6 +2,7 @@ package com.manyitai.mobile;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.util.Base64;
 
@@ -29,12 +30,17 @@ import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @CapacitorPlugin(name = "LocalOcr")
 public class LocalOcrPlugin extends Plugin {
     private static final int OCR_UPSCALE_MAX_EDGE = 1600;
     private static final int OCR_MEDIUM_MAX_EDGE = 2400;
 
+    private final ExecutorService bubbleExecutor =
+        Executors.newSingleThreadExecutor();
+    private BubbleDetector bubbleDetector;
     private final TextRecognizer recognizer = TextRecognition.getClient(
         new JapaneseTextRecognizerOptions.Builder().build()
     );
@@ -98,6 +104,9 @@ public class LocalOcrPlugin extends Plugin {
         Bitmap ocrBitmap = Boolean.TRUE.equals(preprocessingApplied)
             ? bitmap
             : prepareOcrBitmap(bitmap);
+        if (call.getBoolean("enhanceBubble", false)) {
+            ocrBitmap = enhanceBubbleBitmap(ocrBitmap);
+        }
         float coordinateScale =
             (float) ocrBitmap.getWidth() / Math.max(1, bitmap.getWidth());
         InputImage image = InputImage.fromBitmap(ocrBitmap, 0);
@@ -155,6 +164,15 @@ public class LocalOcrPlugin extends Plugin {
         Task<List<Face>> faceTask = faceDetector.process(visualImage);
         tasks.add(labelTask);
         tasks.add(faceTask);
+        final Task<List<BubbleDetector.BubbleBox>> bubbleTask = includeOcr
+            ? Tasks.call(
+                bubbleExecutor,
+                () -> getBubbleDetector().detect(bitmap)
+            )
+            : null;
+        if (includeOcr) {
+            tasks.add(bubbleTask);
+        }
 
         Tasks.whenAllComplete(tasks)
             .addOnSuccessListener(completed -> {
@@ -192,6 +210,27 @@ public class LocalOcrPlugin extends Plugin {
                         bitmap.getHeight()
                     )
                 );
+                if (bubbleTask != null) {
+                    if (bubbleTask.isSuccessful()) {
+                        JSArray bubbles = new JSArray();
+                        for (BubbleDetector.BubbleBox bubble : bubbleTask.getResult()) {
+                            JSObject item = new JSObject();
+                            item.put("x", bubble.x);
+                            item.put("y", bubble.y);
+                            item.put("width", bubble.width);
+                            item.put("height", bubble.height);
+                            item.put("score", bubble.score);
+                            bubbles.put(item);
+                        }
+                        result.put("bubbles", bubbles);
+                    } else {
+                        Exception error = bubbleTask.getException();
+                        result.put(
+                            "bubbleError",
+                            error == null ? "气泡检测失败" : error.getMessage()
+                        );
+                    }
+                }
                 call.resolve(result);
             })
             .addOnFailureListener(error ->
@@ -216,6 +255,73 @@ public class LocalOcrPlugin extends Plugin {
             targetHeight,
             true
         );
+    }
+
+    private Bitmap enhanceBubbleBitmap(Bitmap source) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        if (width < 2 || height < 2) return source;
+        int[] pixels = new int[width * height];
+        source.getPixels(pixels, 0, width, 0, 0, width, height);
+        long[] integral = new long[(width + 1) * (height + 1)];
+        int stride = width + 1;
+        for (int y = 1; y <= height; y += 1) {
+            long row = 0;
+            for (int x = 1; x <= width; x += 1) {
+                int pixel = pixels[(y - 1) * width + x - 1];
+                int luminance = (
+                    Color.red(pixel) * 299 +
+                    Color.green(pixel) * 587 +
+                    Color.blue(pixel) * 114
+                ) / 1000;
+                row += luminance;
+                integral[y * stride + x] =
+                    integral[(y - 1) * stride + x] + row;
+            }
+        }
+
+        int radius = Math.max(4, Math.min(12, Math.min(width, height) / 14));
+        int[] output = new int[pixels.length];
+        for (int y = 0; y < height; y += 1) {
+            int top = Math.max(0, y - radius);
+            int bottom = Math.min(height, y + radius + 1);
+            for (int x = 0; x < width; x += 1) {
+                int left = Math.max(0, x - radius);
+                int right = Math.min(width, x + radius + 1);
+                long sum =
+                    integral[bottom * stride + right] -
+                    integral[top * stride + right] -
+                    integral[bottom * stride + left] +
+                    integral[top * stride + left];
+                int localMean = (int) (
+                    sum / Math.max(1, (right - left) * (bottom - top))
+                );
+                int pixel = pixels[y * width + x];
+                int luminance = (
+                    Color.red(pixel) * 299 +
+                    Color.green(pixel) * 587 +
+                    Color.blue(pixel) * 114
+                ) / 1000;
+                output[y * width + x] =
+                    luminance < localMean - 12
+                        ? Color.BLACK
+                        : Color.WHITE;
+            }
+        }
+        Bitmap enhanced = Bitmap.createBitmap(
+            width,
+            height,
+            Bitmap.Config.ARGB_8888
+        );
+        enhanced.setPixels(output, 0, width, 0, 0, width, height);
+        return enhanced;
+    }
+
+    private synchronized BubbleDetector getBubbleDetector() {
+        if (bubbleDetector == null) {
+            bubbleDetector = new BubbleDetector(getContext());
+        }
+        return bubbleDetector;
     }
 
     private JSArray buildOcrRegions(Text text, float coordinateScale) {

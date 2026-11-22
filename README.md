@@ -1,4 +1,4 @@
-# 漫译台 Android 1.4.2
+# 漫译台 Android 1.4.3
 
 这是漫译台的 Android 独立工程，使用 React + TypeScript + Vite + Capacitor 8。
 
@@ -14,6 +14,8 @@
 - OCR 多尺度重复读数会在进入翻译前清理，避免同一台词重复出现。
 - 译文使用浏览器实际字体宽度测量，禁止 WebView 二次换行和自动字号扩张。
 - 孤立单字 OCR 区域会按空间邻近关系归并，减少单字独立排版。
+- 已接入 BubblePop FP16 ONNX 气泡检测，气泡内缺少文本时会继续执行裁剪、二值化和旋转 OCR。
+- 检测到气泡但最终仍无文字时，会生成“待补译”区域，避免静默漏掉整个对话框。
 - 系统相册或文件导入，以及相机拍照入口。
 - 图片按张保存到手机本地 IndexedDB。
 - 作品书架、页面阅读、基础文字框编辑。
@@ -45,8 +47,7 @@
 
 ## 当前仍需继续开发
 
-- 将 BubblePop FP16 ONNX 接入 Android，生成与桌面端一致的实例气泡 mask。
-- 在 ML Kit 文字框基础上合并 BubblePop 气泡轮廓。
+- 将 BubblePop 输出进一步用于实例蒙版渲染和原文像素修复。
 - 移植桌面端的原文清理、气泡内文字遮罩和背景修复。
 - 将 IndexedDB 图片存储升级为应用文件目录 + SQLite 元数据。
 - 增加可持久恢复的逐页任务队列和 Android 前台服务。
@@ -85,7 +86,7 @@ pnpm android:debug
 输出文件：
 
 ```text
-dist-apk\manyitai-1.4.2-debug.apk
+dist-apk\manyitai-1.4.3-debug.apk
 ```
 
 该命令会自动执行前端构建、Capacitor 同步、Gradle 编译、APK 复制和签名校验。
@@ -107,7 +108,7 @@ pnpm android:emulator
 ```powershell
 $env:ANDROID_HOME = "C:\Users\sssfffrrr\AndroidTools\AndroidSdk"
 & "$env:ANDROID_HOME\platform-tools\adb.exe" devices -l
-& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r ".\dist-apk\manyitai-1.4.2-debug.apk"
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r ".\dist-apk\manyitai-1.4.3-debug.apk"
 ```
 
 也可以把 APK 直接发送到手机，允许“安装未知来源应用”后点击安装。

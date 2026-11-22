@@ -23,6 +23,8 @@ export interface MangaRegion {
   backgroundColor: string
   rotation: number
   isLocked: boolean
+  needsReview?: boolean
+  reviewReason?: string
 }
 
 export interface MangaPage {
@@ -167,10 +169,23 @@ export interface LocalOcrRegion {
   height: number
   orientation?: 'horizontal' | 'vertical'
   blockId?: string
+  needsReview?: boolean
+  reviewReason?: string
+  bubbleId?: string
+}
+
+export interface DetectedBubble {
+  x: number
+  y: number
+  width: number
+  height: number
+  score: number
 }
 
 export interface LocalOcrResult {
   engine: string
   regions: LocalOcrRegion[]
+  bubbles?: DetectedBubble[]
+  bubbleError?: string
   visualContext?: PageVisualContext
 }

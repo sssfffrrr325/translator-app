@@ -42,7 +42,7 @@ try {
 
 $builtApk = Join-Path $androidRoot 'app\build\outputs\apk\debug\app-debug.apk'
 $outputRoot = Join-Path $projectRoot 'dist-apk'
-$outputApk = Join-Path $outputRoot 'manyitai-1.4.2-debug.apk'
+$outputApk = Join-Path $outputRoot 'manyitai-1.4.3-debug.apk'
 New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 Copy-Item -LiteralPath $builtApk -Destination $outputApk -Force
 

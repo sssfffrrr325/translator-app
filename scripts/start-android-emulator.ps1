@@ -5,7 +5,7 @@ $jdkHome = 'C:\Users\sssfffrrr\AndroidTools\jdk-21'
 $sdkRoot = 'C:\Users\sssfffrrr\AndroidTools\AndroidSdk'
 $emulator = Join-Path $sdkRoot 'emulator\emulator.exe'
 $adb = Join-Path $sdkRoot 'platform-tools\adb.exe'
-$apk = Join-Path $projectRoot 'dist-apk\manyitai-1.4.2-debug.apk'
+$apk = Join-Path $projectRoot 'dist-apk\manyitai-1.4.3-debug.apk'
 
 foreach ($required in @($jdkHome, $sdkRoot, $emulator, $adb, $apk)) {
   if (-not (Test-Path -LiteralPath $required)) {

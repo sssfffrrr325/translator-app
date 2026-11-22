@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   groupOcrRegions,
   mergeOcrRegionCandidates,
+  mergeOcrRegionsWithinBubbles,
 } from '../src/processing/ocrGrouping'
 
 describe('气泡级 OCR 区域合并', () => {
@@ -227,6 +228,41 @@ describe('气泡级 OCR 区域合并', () => {
     expect(merged[0].sourceText).toContain('責った方')
   })
 
+  it('等长读数优先采用完整页结果修正局部裁剪误读', () => {
+    const merged = mergeOcrRegionCandidates([
+      {
+        sourceText: '脳内リオ',
+        x: 440,
+        y: 1080,
+        width: 70,
+        height: 20,
+        quality: 2,
+        priority: 3,
+      },
+      {
+        sourceText: '簡内リオ',
+        x: 440,
+        y: 1080,
+        width: 70,
+        height: 20,
+        quality: 4,
+        priority: 1,
+      },
+      {
+        sourceText: '簡内リオ',
+        x: 441,
+        y: 1080,
+        width: 70,
+        height: 20,
+        quality: 4,
+        priority: 1,
+      },
+    ])
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toBe('脳内リオ')
+  })
+
   it('合并气泡时清除相邻的 OCR 重复碎片', () => {
     const merged = groupOcrRegions(
       [
@@ -300,5 +336,42 @@ describe('气泡级 OCR 区域合并', () => {
     expect(merged).toHaveLength(1)
     expect(merged[0].sourceText).toBe('理\nよ')
     expect(merged[0].orientation).toBe('vertical')
+  })
+
+  it('气泡实例内的分离 OCR 行统一合并为一个翻译区域', () => {
+    const merged = mergeOcrRegionsWithinBubbles(
+      [
+        {
+          sourceText: '合理',
+          x: 399,
+          y: 900,
+          width: 18,
+          height: 18,
+          orientation: 'horizontal',
+        },
+        {
+          sourceText: '的よ',
+          x: 401,
+          y: 950,
+          width: 18,
+          height: 18,
+          orientation: 'horizontal',
+        },
+      ],
+      [
+        {
+          x: 0.44,
+          y: 0.72,
+          width: 0.08,
+          height: 0.12,
+          score: 0.9,
+        },
+      ],
+      864,
+      1200,
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toBe('合理\n的よ')
   })
 })

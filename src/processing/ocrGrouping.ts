@@ -1,10 +1,11 @@
-import type { LocalOcrRegion } from '../domain/types'
+import type { DetectedBubble, LocalOcrRegion } from '../domain/types'
 import { normalizeOcrBubbleText } from './textNormalization'
 
 type Orientation = 'horizontal' | 'vertical'
 
 export interface WeightedOcrRegion extends LocalOcrRegion {
   quality?: number
+  priority?: number
 }
 
 interface GroupBox {
@@ -64,6 +65,7 @@ function shouldGroup(
   pageWidth: number,
   pageHeight: number,
 ): boolean {
+  if (first.needsReview || second.needsReview) return false
   const firstOrientation = regionOrientation(first)
   const secondOrientation = regionOrientation(second)
   if (firstOrientation !== secondOrientation) return false
@@ -189,7 +191,7 @@ export function groupOcrRegions(
 ): LocalOcrRegion[] {
   const valid = regions.filter(
     (region) =>
-      region.sourceText.trim() &&
+      (region.sourceText.trim() || region.needsReview) &&
       region.width > 0 &&
       region.height > 0,
   )
@@ -238,6 +240,57 @@ export function groupOcrRegions(
       : mergeRegions(group, Math.max(1, pageWidth), Math.max(1, pageHeight)),
   )
   return mergeTinyFragments(merged, pageWidth, pageHeight)
+}
+
+/**
+ * Assign OCR readings to detected bubble instances before translation. A
+ * speech bubble is the semantic translation unit, so all readings whose
+ * centers fall inside the same bubble are merged even when their line boxes
+ * are separated.
+ */
+export function mergeOcrRegionsWithinBubbles(
+  regions: LocalOcrRegion[],
+  bubbles: DetectedBubble[],
+  pageWidth: number,
+  pageHeight: number,
+): LocalOcrRegion[] {
+  if (bubbles.length === 0) return regions
+  const assigned = new Set<number>()
+  const merged: LocalOcrRegion[] = []
+
+  for (const bubble of bubbles) {
+    const left = bubble.x * pageWidth
+    const top = bubble.y * pageHeight
+    const right = (bubble.x + bubble.width) * pageWidth
+    const bottom = (bubble.y + bubble.height) * pageHeight
+    const indices: number[] = []
+    regions.forEach((region, index) => {
+      if (assigned.has(index)) return
+      const centerX = region.x + region.width / 2
+      const centerY = region.y + region.height / 2
+      if (
+        centerX >= left &&
+        centerX <= right &&
+        centerY >= top &&
+        centerY <= bottom
+      ) {
+        indices.push(index)
+      }
+    })
+    if (indices.length === 0) continue
+    const group = indices.map((index) => regions[index])
+    indices.forEach((index) => assigned.add(index))
+    merged.push(
+      group.length === 1
+        ? group[0]
+        : mergeRegions(group, pageWidth, pageHeight),
+    )
+  }
+
+  regions.forEach((region, index) => {
+    if (!assigned.has(index)) merged.push(region)
+  })
+  return merged.sort((left, right) => left.y - right.y || right.x - left.x)
 }
 
 function mergeTinyFragments(
@@ -291,6 +344,7 @@ function shouldMergeTinyFragments(
   pageWidth: number,
   pageHeight: number,
 ): boolean {
+  if (first.needsReview || second.needsReview) return false
   const firstLength = normalizedOcrText(first.sourceText).length
   const secondLength = normalizedOcrText(second.sourceText).length
   if (
@@ -396,46 +450,122 @@ function centerDistance(
 export function mergeOcrRegionCandidates(
   candidates: WeightedOcrRegion[],
 ): LocalOcrRegion[] {
-  const accepted: WeightedOcrRegion[] = []
+  const clusters: WeightedOcrRegion[][] = []
   const ordered = [...candidates].sort(
     (left, right) => (right.quality ?? 1) - (left.quality ?? 1),
   )
   for (const candidate of ordered) {
-    const normalized = normalizedOcrText(candidate.sourceText)
-    const duplicateIndex = accepted.findIndex((existing) => {
-      const overlap = overlapRatio(candidate, existing)
-      if (overlap < 0.55) return false
-      const centerTolerance =
-        Math.max(
-          Math.min(candidate.width, existing.width),
-          Math.min(candidate.height, existing.height),
-        ) * 0.4
-      const sameVisualArea =
-        overlap >= 0.82 &&
-        centerDistance(candidate, existing) <= centerTolerance
-      if (sameVisualArea) return true
-      return (
-        textSimilarity(normalized, normalizedOcrText(existing.sourceText)) >=
-        0.55
-      )
-    })
-    if (duplicateIndex < 0) {
-      accepted.push(candidate)
+    const clusterIndex = clusters.findIndex((cluster) =>
+      cluster.some((existing) => sameOcrCluster(candidate, existing)),
+    )
+    if (clusterIndex < 0) clusters.push([candidate])
+    else clusters[clusterIndex].push(candidate)
+  }
+  return clusters
+    .map((cluster) => selectClusterReading(cluster))
+    .sort((left, right) => left.y - right.y || left.x - right.x)
+    .map(({ quality: _quality, priority: _priority, ...region }) => region)
+}
+
+function sameOcrCluster(
+  candidate: WeightedOcrRegion,
+  existing: WeightedOcrRegion,
+): boolean {
+  const overlap = overlapRatio(candidate, existing)
+  if (overlap < 0.55) return false
+  const centerTolerance =
+    Math.max(
+      Math.min(candidate.width, existing.width),
+      Math.min(candidate.height, existing.height),
+    ) * 0.4
+  const sameVisualArea =
+    overlap >= 0.82 &&
+    centerDistance(candidate, existing) <= centerTolerance
+  if (sameVisualArea) return true
+  const areaRatio =
+    Math.max(
+      candidate.width * candidate.height,
+      existing.width * existing.height,
+    ) /
+    Math.max(
+      1,
+      Math.min(
+        candidate.width * candidate.height,
+        existing.width * existing.height,
+      ),
+    )
+  if (overlap >= 0.9 && areaRatio >= 1.35) return true
+  return (
+    textSimilarity(
+      normalizedOcrText(candidate.sourceText),
+      normalizedOcrText(existing.sourceText),
+    ) >= 0.55
+  )
+}
+
+function selectClusterReading(
+  cluster: WeightedOcrRegion[],
+): WeightedOcrRegion {
+  const readings = new Map<
+    string,
+    {
+      text: string
+      count: number
+      quality: number
+      priority: number
+      length: number
+      area: number
+    }
+  >()
+  for (const candidate of cluster) {
+    const key = normalizedOcrText(candidate.sourceText)
+    const existing = readings.get(key)
+    const length = key.length
+    const area = candidate.width * candidate.height
+    if (!existing) {
+      readings.set(key, {
+        text: candidate.sourceText,
+        count: 1,
+        quality: candidate.quality ?? 1,
+        priority: candidate.priority ?? 1,
+        length,
+        area,
+      })
       continue
     }
-    const existing = accepted[duplicateIndex]
-    const candidateLength = candidate.sourceText.replace(/\s+/g, '').length
-    const existingLength = existing.sourceText.replace(/\s+/g, '').length
-    const candidateArea = candidate.width * candidate.height
-    const existingArea = existing.width * existing.height
-    if (
-      candidateLength > existingLength ||
-      (candidateLength === existingLength && candidateArea > existingArea)
-    ) {
-      accepted[duplicateIndex] = candidate
+    existing.count += 1
+    existing.quality = Math.max(
+      existing.quality,
+      candidate.quality ?? 1,
+    )
+    existing.priority = Math.max(
+      existing.priority,
+      candidate.priority ?? 1,
+    )
+    if (length >= existing.length) {
+      existing.text = candidate.sourceText
+      existing.length = length
     }
+    existing.area = Math.max(existing.area, area)
   }
-  return accepted
-    .sort((left, right) => left.y - right.y || left.x - right.x)
-    .map(({ quality: _quality, ...region }) => region)
+  const bestReading = Array.from(readings.values()).sort((left, right) => {
+    if (left.length !== right.length) return right.length - left.length
+    if (left.priority !== right.priority) {
+      return right.priority - left.priority
+    }
+    if (left.count !== right.count) return right.count - left.count
+    if (left.area !== right.area) return right.area - left.area
+    return right.quality - left.quality
+  })[0]
+  const bestKey = normalizedOcrText(bestReading.text)
+  const bestCandidate = [...cluster].sort((left, right) => {
+    const leftMatches = normalizedOcrText(left.sourceText) === bestKey
+    const rightMatches = normalizedOcrText(right.sourceText) === bestKey
+    if (leftMatches !== rightMatches) return leftMatches ? -1 : 1
+    return (
+      (right.quality ?? 1) - (left.quality ?? 1) ||
+      right.width * right.height - left.width * left.height
+    )
+  })[0]
+  return { ...bestCandidate, sourceText: bestReading.text }
 }

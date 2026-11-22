@@ -123,7 +123,7 @@ function RegionOverlay({
   const translated = normalizeTranslatedBubbleText(region.translatedText)
   const text =
     view === 'translated'
-      ? translated || '待翻译'
+      ? translated || (region.needsReview ? '待补译' : '待翻译')
       : normalizeOcrBubbleText(region.sourceText)
   if (!text.trim()) return null
   const layoutRegion =
@@ -146,6 +146,7 @@ function RegionOverlay({
     !translated && view === 'translated'
       ? 'mobile-page-region--pending'
       : '',
+    region.needsReview ? 'mobile-page-region--review' : '',
     selected ? 'mobile-page-region--selected' : '',
   ]
     .filter(Boolean)
@@ -177,7 +178,7 @@ function RegionOverlay({
         type="button"
         className={className}
         style={style}
-        title={region.sourceText}
+        title={region.reviewReason || region.sourceText}
         onClick={(event) => {
           event.stopPropagation()
           onSelectRegion?.(region.id)

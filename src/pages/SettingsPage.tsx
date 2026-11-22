@@ -198,7 +198,7 @@ export function SettingsPage() {
       <section className="panel">
         <h2>移动端说明</h2>
         <p className="hint">
-          BubblePop ONNX 气泡实例分割仍待接入。当前视觉语境由本机场景标签和脸部检测生成，
+          BubblePop ONNX 已用于气泡检测和气泡内补识别。当前视觉语境由本机场景标签和脸部检测生成，
           不会上传漫画图片。
         </p>
       </section>

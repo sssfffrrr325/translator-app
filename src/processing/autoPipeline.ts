@@ -182,10 +182,13 @@ export async function processWorkPages(
             sourceTags: translationContext.sourceTags,
           },
         )
+        const pageNeedsReview = translatedRegions.some(
+          (region) => region.needsReview,
+        )
         await dependencies.updateRegions(
           page.id,
           translatedRegions,
-          'COMPLETED',
+          pageNeedsReview ? 'PENDING' : 'COMPLETED',
         )
         memory = {
           chapterSummary: memory.chapterSummary,
@@ -201,7 +204,7 @@ export async function processWorkPages(
           updatedAt: new Date().toISOString(),
         }
         await dependencies.saveTranslationMemory(workId, memory)
-        completed += 1
+        if (!pageNeedsReview) completed += 1
       } catch (error) {
         failed += 1
         const message = error instanceof Error ? error.message : String(error)
@@ -247,6 +250,8 @@ export function toMangaRegions(
     y: region.y / page.height,
     width: region.width / page.width,
     height: region.height / page.height,
+    needsReview: region.needsReview,
+    reviewReason: region.reviewReason,
     orientation:
       region.orientation ??
       (region.height > region.width * 1.35 ? 'vertical' : 'horizontal'),
