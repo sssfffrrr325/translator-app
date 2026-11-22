@@ -113,7 +113,10 @@ export function BrowserPage() {
       const chosen = scan.candidates.filter((candidate) =>
         selected.has(candidate.id),
       )
-      const work = await createWork(title || scan.pageTitle || '网页漫画')
+      const work = await createWork(
+        title || scan.pageTitle || '网页漫画',
+        scan.tags,
+      )
       const inputs = []
       for (const [index, candidate] of chosen.entries()) {
         let blob = imageCacheRef.current.get(candidate.id)
@@ -180,6 +183,18 @@ export function BrowserPage() {
       </section>
 
       {notice && <div className="notice">{notice}</div>}
+
+      {scan && scan.tags.length > 0 && (
+        <div className="source-tag-list" aria-label="Pixiv 作品标签">
+          <strong>作品标签</strong>
+          <div>
+            {scan.tags.map((tag) => (
+              <span key={tag}>#{tag}</span>
+            ))}
+          </div>
+          <small>标签会作为作品语境和术语分析的文字参考，不会发送图片。</small>
+        </div>
+      )}
 
       {scan && (
         <>

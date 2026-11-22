@@ -248,6 +248,12 @@ public class ComicBrowserActivity extends Activity {
                 "pageTitle",
                 state.optString("pageTitle", webView.getTitle())
             );
+            result.put(
+                "tags",
+                state.optJSONArray("tags") != null
+                    ? state.optJSONArray("tags")
+                    : new JSONArray()
+            );
             result.put("candidates", candidates);
             Intent intent = new Intent();
             intent.putExtra("scanResult", result.toString());
@@ -309,13 +315,26 @@ public class ComicBrowserActivity extends Activity {
         "(async () => {" +
         "  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));" +
         "  const artwork = location.pathname.match(/\\/artworks\\/(\\d+)/);" +
+        "  const tags = new Set();" +
         "  if (artwork) {" +
         "    try {" +
-        "      const response = await fetch('/ajax/illust/' + artwork[1] + '/pages?lang=zh', { credentials: 'include' });" +
+        "      const [response, infoResponse] = await Promise.all([" +
+        "        fetch('/ajax/illust/' + artwork[1] + '/pages?lang=zh', { credentials: 'include' })," +
+        "        fetch('/ajax/illust/' + artwork[1], { credentials: 'include' })" +
+        "      ]);" +
+        "      if (infoResponse.ok) {" +
+        "        const info = await infoResponse.json();" +
+        "        const sourceTags = info && info.body && info.body.tags && info.body.tags.tags;" +
+        "        if (Array.isArray(sourceTags)) {" +
+        "          sourceTags.forEach((item) => {" +
+        "            if (item && item.tag) tags.add(String(item.tag));" +
+        "          });" +
+        "        }" +
+        "      }" +
         "      if (response.ok) {" +
         "        const data = await response.json();" +
         "        if (Array.isArray(data.body) && data.body.length) {" +
-        "          return data.body.map((page, index) => ({" +
+        "          const candidates = data.body.map((page, index) => ({" +
         "            id: 'pixiv-' + artwork[1] + '-p' + index," +
         "            url: page.urls.regular || page.urls.original," +
         "            width: Number(page.width) || 0," +
@@ -325,6 +344,7 @@ public class ComicBrowserActivity extends Activity {
         "            subjectId: artwork[1]," +
         "            title: document.title" +
         "          })).filter((item) => item.url && item.width >= 320 && item.height >= 320);" +
+        "          return { candidates, tags: Array.from(tags) };" +
         "        }" +
         "      }" +
         "    } catch (_) {}" +
@@ -359,17 +379,19 @@ public class ComicBrowserActivity extends Activity {
         "  }" +
         "  window.scrollTo(0, originalY);" +
         "  collect();" +
-        "  return Array.from(found.values()).sort((left, right) =>" +
+        "  const candidates = Array.from(found.values()).sort((left, right) =>" +
         "    left.subjectId && left.subjectId === right.subjectId && left.pageIndex !== undefined && right.pageIndex !== undefined" +
         "      ? left.pageIndex - right.pageIndex" +
         "      : left.y - right.y" +
         "  );" +
-        "})().then((candidates) => {" +
+        "  return { candidates, tags: Array.from(tags) };" +
+        "})().then((result) => {" +
         "  window.__manyitaiScanState = {" +
         "    status: 'done'," +
         "    pageUrl: location.href," +
         "    pageTitle: document.title," +
-        "    candidates" +
+        "    tags: result.tags," +
+        "    candidates: result.candidates" +
         "  };" +
         "}).catch((error) => {" +
         "  window.__manyitaiScanState = {" +

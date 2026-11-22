@@ -46,6 +46,7 @@ function dependencies(apiKey: string): AutoPipelineDependencies {
     loadSettings: async () => settings,
     loadApiKey: async () => apiKey,
     loadTranslationContext: async () => ({
+      sourceTags: ['漫画', '职场'],
       glossary: [],
       memory: {
         chapterSummary: '男女主角在办公室交谈',
@@ -135,6 +136,7 @@ describe('导入后自动处理管线', () => {
         workProfile: expect.objectContaining({
           genres: expect.arrayContaining(['职场恋爱']),
         }),
+        sourceTags: expect.arrayContaining(['漫画', '职场']),
       }),
     )
     expect(deps.saveVisualContext).toHaveBeenCalledWith(

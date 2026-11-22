@@ -43,6 +43,7 @@ export interface MangaPage {
 export interface MangaWork {
   id: string
   title: string
+  sourceTags?: string[]
   glossary?: GlossaryEntry[]
   translationMemory?: TranslationMemory
   workProfile?: WorkProfile
@@ -92,6 +93,7 @@ export interface TranslationMemory {
 }
 
 export interface TranslationContext {
+  sourceTags: string[]
   glossary: GlossaryEntry[]
   memory: TranslationMemory
   visualContext?: PageVisualContext
@@ -150,6 +152,7 @@ export interface BrowserCandidate {
 export interface BrowserScanResult {
   pageUrl: string
   pageTitle: string
+  tags: string[]
   candidates: BrowserCandidate[]
 }
 

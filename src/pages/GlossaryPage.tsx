@@ -101,6 +101,7 @@ export function GlossaryPage() {
         work.pages,
         settings,
         apiKey,
+        work.sourceTags ?? [],
       )
       setEntries((current) =>
         mergeGlossaryEntries(current, discovered.terms),
@@ -140,6 +141,22 @@ export function GlossaryPage() {
       </header>
 
       {notice && <div className="notice notice--compact">{notice}</div>}
+
+      {(work.sourceTags?.length ?? 0) > 0 && (
+        <section className="panel source-tags-card">
+          <div className="panel-heading">
+            <div>
+              <h2>Pixiv 作品标签</h2>
+              <p>用于判断题材、人物关系、语气和专有名词。</p>
+            </div>
+          </div>
+          <div className="source-tags">
+            {work.sourceTags?.map((tag) => (
+              <span key={tag}>#{tag}</span>
+            ))}
+          </div>
+        </section>
+      )}
 
       {profile && (
         <section className="panel work-profile-card">

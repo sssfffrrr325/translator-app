@@ -39,6 +39,7 @@ export interface AutoPipelineDependencies {
     pages: MangaPage[],
     settings: ApiSettings,
     apiKey: string,
+    sourceTags: string[],
   ): Promise<GlossaryDiscoveryResult>
   saveGlossary(workId: string, glossary: GlossaryEntry[]): Promise<void>
   saveWorkProfile(workId: string, profile: WorkProfile): Promise<void>
@@ -136,6 +137,7 @@ export async function processWorkPages(
         analyzedPages,
         settings,
         apiKey,
+        translationContext.sourceTags,
       )
       if (discovered.terms.length > 0) {
         glossary = mergeGlossaryEntries(glossary, discovered.terms)
@@ -176,6 +178,7 @@ export async function processWorkPages(
             memory,
             visualContext: page.visualContext,
             workProfile,
+            sourceTags: translationContext.sourceTags,
           },
         )
         await dependencies.updateRegions(

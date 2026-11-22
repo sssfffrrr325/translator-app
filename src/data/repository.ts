@@ -42,6 +42,7 @@ export function normalizeTranslationMemory(
 function normalizeWork(work: MangaWork): MangaWork {
   return {
     ...work,
+    sourceTags: work.sourceTags ?? [],
     glossary: work.glossary ?? [],
     translationMemory: normalizeTranslationMemory(work.translationMemory),
     workProfile: work.workProfile ?? emptyWorkProfile,
@@ -95,11 +96,17 @@ export function observeWorks(): Observable<WorkWithPages[]> {
   return liveQuery(listWorks)
 }
 
-export async function createWork(title: string): Promise<MangaWork> {
+export async function createWork(
+  title: string,
+  sourceTags: string[] = [],
+): Promise<MangaWork> {
   const now = new Date().toISOString()
   const work = {
     id: newId(),
     title: title.trim() || '未命名作品',
+    sourceTags: Array.from(
+      new Set(sourceTags.map((tag) => tag.trim()).filter(Boolean)),
+    ),
     glossary: [],
     translationMemory: emptyTranslationMemory,
     workProfile: emptyWorkProfile,
@@ -185,6 +192,7 @@ export async function getTranslationContext(
 ): Promise<TranslationContext> {
   const work = await mobileDb.works.get(workId)
   return {
+    sourceTags: work?.sourceTags ?? [],
     glossary: work?.glossary ?? [],
     memory: normalizeTranslationMemory(work?.translationMemory),
     workProfile: work?.workProfile ?? emptyWorkProfile,

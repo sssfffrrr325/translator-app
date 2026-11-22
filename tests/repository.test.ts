@@ -71,7 +71,7 @@ describe('Android 本地书架', () => {
   })
 
   it('按作品持久化术语表和最近译文记忆', async () => {
-    const work = await createWork('术语测试')
+    const work = await createWork('术语测试', ['漫画', '职场'])
     await saveWorkGlossary(work.id, [
       {
         id: 'term-1',
@@ -93,6 +93,7 @@ describe('Android 本地书架', () => {
     })
 
     const context = await getTranslationContext(work.id)
+    expect(context.sourceTags).toEqual(['漫画', '职场'])
     expect(context.glossary[0].target).toBe('课长')
     expect(context.memory.recentSegments[0].translatedText).toBe('课长')
   })

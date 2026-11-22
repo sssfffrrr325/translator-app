@@ -67,6 +67,7 @@ describe('移动端翻译请求', () => {
     const body = buildTranslationRequestBody(
       [{ ...manualRegion(), sourceText: 'キクル、こっちだ。' }],
       {
+        sourceTags: ['漫画', '职场', '恋爱'],
         glossary: [
           {
             id: 'term-1',
@@ -128,12 +129,14 @@ describe('移动端翻译请求', () => {
       recentTranslations: Array<{ translatedText: string }>
       visualContext: { sceneHints: string[] }
       workProfile: { similarWorks: Array<{ confidence: number }> }
+      sourceTags: string[]
     }
     expect(payload.glossary[0].target).toBe('奇库鲁')
     expect(payload.chapterSummary).toContain('奇库鲁')
     expect(payload.recentTranslations[0].translatedText).toBe('早上好')
     expect(payload.visualContext.sceneHints[0]).toContain('办公室')
     expect(payload.workProfile.similarWorks[0].confidence).toBe(0.88)
+    expect(payload.sourceTags).toContain('职场')
   })
 
   it('超长单区域文本会拆成有序小段且不丢字符', () => {

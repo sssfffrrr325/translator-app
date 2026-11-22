@@ -18,6 +18,7 @@ export interface TranslationPromptContext {
   recentSegments?: RecentTranslation[]
   visualContext?: PageVisualContext
   workProfile?: WorkProfile
+  sourceTags?: string[]
 }
 
 export async function translateRegions(
@@ -40,6 +41,7 @@ export async function translateRegions(
     recentSegments: context?.memory?.recentSegments?.slice(-12) ?? [],
     visualContext: context?.visualContext,
     workProfile: context?.workProfile,
+    sourceTags: context?.sourceTags ?? [],
     previousContext: '',
   }
   for (const chunk of chunks) {
@@ -334,6 +336,7 @@ export function buildTranslationRequestBody(
           'glossary 中的 source 或 aliases 出现时，target 是锁定译名，必须逐字使用，不得自行改写人名。' +
           'visualContext 是本地图像识别得到的场景、人物数量和表情提示，仅用于判断语气、称谓和代词指向，不得自行补写画面中不存在的事实。' +
           'workProfile 是整章题材、语气、人物关系和相似作品参考。只有 similarWorks 的 confidence 不低于 0.82 时，才可采用其中已经确立的中文专名；否则使用规范且稳定的音译。' +
+          'sourceTags 是来源网站的官方作品标签，可辅助确定题材、人物关系、语气和专有名词；不得据此编造正文不存在的信息。' +
           '保留 id，不要输出解释。',
       },
       {
@@ -349,6 +352,10 @@ export function buildTranslationRequestBody(
               : undefined,
           visualContext: context.visualContext,
           workProfile: context.workProfile,
+          sourceTags:
+            context.sourceTags && context.sourceTags.length > 0
+              ? context.sourceTags
+              : undefined,
           previousContext: context.previousContext || undefined,
           segments: pending.map((region) => ({
             id: region.id,

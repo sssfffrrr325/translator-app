@@ -160,6 +160,7 @@ export function EditorPage() {
             [page],
             settings,
             apiKey,
+            context.sourceTags,
           )
           if (discovered.terms.length > 0) {
             glossary = mergeGlossaryEntries(glossary, discovered.terms)
@@ -185,6 +186,7 @@ export function EditorPage() {
             memory: context.memory,
             visualContext,
             workProfile,
+            sourceTags: context.sourceTags,
           },
         )
         const memory = {

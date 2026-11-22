@@ -34,6 +34,8 @@ describe('作品级术语优化', () => {
     const body = buildGlossaryDiscoveryBody(
       [{ page: 1, sourceText: 'キクル君、おはよう' }],
       settings,
+      ['漫画'],
+      ['职场', '恋爱'],
     )
     expect(body.response_format).toEqual({ type: 'json_object' })
     expect(body.thinking).toEqual({ type: 'disabled' })
@@ -41,11 +43,13 @@ describe('作品级术语优化', () => {
     const payload = JSON.parse(messages[1].content) as {
       segments: Array<{ sourceText: string }>
       visualHints: string[]
+      sourceTags: string[]
     }
     expect(messages[0].content).toContain('人名')
     expect(messages[0].content).toContain('0.82')
     expect(payload.segments[0].sourceText).toBe('キクル君、おはよう')
-    expect(payload.visualHints).toEqual([])
+    expect(payload.visualHints).toEqual(['漫画'])
+    expect(payload.sourceTags).toEqual(['职场', '恋爱'])
   })
 
   it('解析术语响应时会过滤空条目并清理别名', () => {

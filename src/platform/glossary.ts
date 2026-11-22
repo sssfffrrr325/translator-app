@@ -138,6 +138,7 @@ export function buildGlossaryDiscoveryBody(
   sources: GlossarySource[],
   settings: ApiSettings,
   visualHints: string[] = [],
+  sourceTags: string[] = [],
 ): Record<string, unknown> {
   return {
     model: settings.model,
@@ -154,6 +155,7 @@ export function buildGlossaryDiscoveryBody(
           '你是漫画本地化编辑与作品语境分析员。先分析整章文本的题材、场景、语气和人物关系，再找出需要全作品统一译法的人名、地名、组织名和专有名词。' +
           `输出 JSON：{"workProfile":{"genres":[],"setting":"","tone":"","characterRelationships":[],"similarWorks":[{"title":"","reason":"","confidence":0.0}]},"terms":[{"source":"原文","target":"${settings.targetLanguage || '简体中文'}固定译名","aliases":[],"category":"character|place|organization|term","gender":"male|female|unknown","note":"关系或身份"}]}。` +
           '仅当作品特征与某部知名 ACG 作品高度吻合且置信度不低于 0.82 时，才可参考该作品已有中文译名；不能仅凭相似氛围宣称是同一作品。高置信参考时人物名优先采用已确立的中文译法，否则采用稳定、自然且适合角色身份的规范音译。' +
+          'sourceTags 是来源网站提供的作品标签，可作为题材、关系、氛围和既有译名的高优先级参考，但不得把标签中未出现在正文的内容强行写入译文。' +
           '只提取明确出现且值得统一的术语；普通动词、语气词和完整句子不要提取。source 必须逐字来自输入。',
       },
       {
@@ -162,6 +164,7 @@ export function buildGlossaryDiscoveryBody(
           targetLanguage: settings.targetLanguage,
           instructions: settings.translationInstructions,
           visualHints,
+          sourceTags,
           segments: sources,
         }),
       },
@@ -317,6 +320,7 @@ export async function discoverGlossaryFromPages(
   pages: Array<Pick<MangaPage, 'position' | 'regions' | 'visualContext'>>,
   settings: ApiSettings,
   apiKey: string,
+  sourceTags: string[] = [],
 ): Promise<GlossaryDiscoveryResult> {
   if (!apiKey.trim()) {
     return { terms: [], profile: sanitizeWorkProfile(undefined) }
@@ -340,6 +344,7 @@ export async function discoverGlossaryFromPages(
       chunk,
       settings,
       visualHints,
+      sourceTags,
     )
     const response = Capacitor.isNativePlatform()
       ? await CapacitorHttp.request({

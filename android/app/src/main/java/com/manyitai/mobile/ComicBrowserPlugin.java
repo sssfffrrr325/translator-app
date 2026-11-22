@@ -46,6 +46,14 @@ public class ComicBrowserPlugin extends Plugin {
             JSObject response = new JSObject();
             response.put("pageUrl", scan.optString("pageUrl"));
             response.put("pageTitle", scan.optString("pageTitle"));
+            response.put(
+                "tags",
+                new JSArray(
+                    scan.optJSONArray("tags") != null
+                        ? scan.optJSONArray("tags").toString()
+                        : "[]"
+                )
+            );
             response.put("candidates", new JSArray(scan.optJSONArray("candidates").toString()));
             call.resolve(response);
         } catch (Exception error) {
