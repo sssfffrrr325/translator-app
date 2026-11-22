@@ -15,6 +15,7 @@ import {
   type GlossaryDiscoveryResult,
 } from '../platform/glossary'
 import { groupOcrRegions } from './ocrGrouping'
+import { normalizeOcrBubbleText } from './textNormalization'
 
 export type PipelineStage = 'ocr' | 'translate' | 'complete' | 'failed'
 
@@ -241,7 +242,7 @@ export function toMangaRegions(
     page.height,
   ).map((region) => ({
     ...manualRegion(),
-    sourceText: region.sourceText,
+    sourceText: normalizeOcrBubbleText(region.sourceText),
     x: region.x / page.width,
     y: region.y / page.height,
     width: region.width / page.width,

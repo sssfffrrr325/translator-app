@@ -10,6 +10,10 @@ import type {
 } from '../domain/types'
 import { newId } from '../data/repository'
 import { selectRelevantGlossary } from './glossary'
+import {
+  normalizeOcrBubbleText,
+  normalizeTranslatedBubbleText,
+} from '../processing/textNormalization'
 
 export interface TranslationPromptContext {
   previousContext?: string
@@ -28,7 +32,12 @@ export async function translateRegions(
   context?: TranslationContext,
 ): Promise<MangaRegion[]> {
   if (!apiKey.trim()) throw new Error('请先在设置中填写 API 密钥')
-  const pending = regions.filter((region) => region.sourceText.trim())
+  const pending = regions
+    .filter((region) => region.sourceText.trim())
+    .map((region) => ({
+      ...region,
+      sourceText: normalizeOcrBubbleText(region.sourceText),
+    }))
   if (pending.length === 0) throw new Error('没有可翻译的原文')
   const translated = new Map<string, string>()
   const chunks = chunkRegions(pending)
@@ -72,7 +81,12 @@ export async function translateRegions(
   }
   return regions.map((region) => {
     const translatedText = translated.get(region.id)
-    return translatedText ? { ...region, translatedText } : region
+    return translatedText
+      ? {
+          ...region,
+          translatedText: normalizeTranslatedBubbleText(translatedText),
+        }
+      : region
   })
 }
 
@@ -191,7 +205,10 @@ async function translateChunk(
             (text): text is string => Boolean(text),
           )
           if (combined.length === partRegions.length) {
-            translated.set(pending[0].id, combined.join(''))
+            translated.set(
+              pending[0].id,
+              normalizeTranslatedBubbleText(combined.join('')),
+            )
             for (const region of partRegions) translated.delete(region.id)
             return
           }
@@ -232,7 +249,12 @@ async function translateChunk(
       String(response.choices?.[0]?.message?.content ?? ''),
     )
     for (const item of parsed) {
-      if (item.text.trim()) translated.set(item.id, item.text.trim())
+      if (item.text.trim()) {
+        translated.set(
+          item.id,
+          normalizeTranslatedBubbleText(item.text),
+        )
+      }
     }
     pending = pending.filter((region) => !translated.has(region.id))
   }

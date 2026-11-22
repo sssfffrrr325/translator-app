@@ -1228,6 +1228,8 @@ a {
 
 .mobile-page-stage {
   container-type: inline-size;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .page-stage > img {
@@ -1268,8 +1270,8 @@ a {
   align-items: center;
   justify-content: center;
   padding: 4%;
-  overflow: visible;
-  white-space: pre-line;
+  overflow: hidden;
+  white-space: pre;
   overflow-wrap: anywhere;
   word-break: break-word;
 }

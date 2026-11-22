@@ -1,4 +1,4 @@
-# 漫译台 Android 1.4.1
+# 漫译台 Android 1.4.2
 
 这是漫译台的 Android 独立工程，使用 React + TypeScript + Vite + Capacitor 8。
 
@@ -11,6 +11,9 @@
 - 普通作品书架使用层叠封面，点击后展开完整页面详情。
 - 独立短篇书架，按导入批次共用 Pixiv 标签、术语表和跨页上下文。
 - 短篇页面保持完整平铺展示，并支持页面边角快速删除。
+- OCR 多尺度重复读数会在进入翻译前清理，避免同一台词重复出现。
+- 译文使用浏览器实际字体宽度测量，禁止 WebView 二次换行和自动字号扩张。
+- 孤立单字 OCR 区域会按空间邻近关系归并，减少单字独立排版。
 - 系统相册或文件导入，以及相机拍照入口。
 - 图片按张保存到手机本地 IndexedDB。
 - 作品书架、页面阅读、基础文字框编辑。
@@ -82,7 +85,7 @@ pnpm android:debug
 输出文件：
 
 ```text
-dist-apk\manyitai-1.4.1-debug.apk
+dist-apk\manyitai-1.4.2-debug.apk
 ```
 
 该命令会自动执行前端构建、Capacitor 同步、Gradle 编译、APK 复制和签名校验。
@@ -104,7 +107,7 @@ pnpm android:emulator
 ```powershell
 $env:ANDROID_HOME = "C:\Users\sssfffrrr\AndroidTools\AndroidSdk"
 & "$env:ANDROID_HOME\platform-tools\adb.exe" devices -l
-& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r ".\dist-apk\manyitai-1.4.1-debug.apk"
+& "$env:ANDROID_HOME\platform-tools\adb.exe" install -r ".\dist-apk\manyitai-1.4.2-debug.apk"
 ```
 
 也可以把 APK 直接发送到手机，允许“安装未知来源应用”后点击安装。

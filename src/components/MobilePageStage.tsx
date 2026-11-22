@@ -1,9 +1,20 @@
 import { forwardRef, useMemo } from 'react'
 import type { MangaPage, MangaRegion } from '../domain/types'
 import { LocalImage } from './LocalImage'
-import { fitRegionText } from '../layout/textLayout'
+import {
+  fitRegionText,
+  LAYOUT_FONT_FAMILY,
+  measureTextWidth,
+} from '../layout/textLayout'
 import { fitMaskedRegion, fitRegionMask } from '../layout/maskLayout'
-import { collapseDuplicateRegions } from '../layout/regionOverlap'
+import {
+  collapseDuplicateRegions,
+  mergeTinyMangaRegions,
+} from '../layout/regionOverlap'
+import {
+  normalizeOcrBubbleText,
+  normalizeTranslatedBubbleText,
+} from '../processing/textNormalization'
 
 interface MobilePageStageProps {
   page: MangaPage
@@ -26,14 +37,13 @@ export const MobilePageStage = forwardRef<HTMLDivElement, MobilePageStageProps>(
     },
     ref,
   ) {
-    const regions = useMemo(
-      () =>
-        collapseDuplicateRegions(
+    const regions = useMemo(() => {
+      const visible = collapseDuplicateRegions(
           page.regions,
           selectedId ? [selectedId] : [],
-        ),
-      [page.regions, selectedId],
-    )
+        )
+      return interactive ? visible : mergeTinyMangaRegions(visible)
+    }, [interactive, page.regions, selectedId])
     return (
       <div
         ref={ref}
@@ -110,11 +120,11 @@ function RegionOverlay({
   onSelectRegion?: (regionId: string) => void
 }) {
   if (view === 'original' && !showSourceText) return null
-  const translated = region.translatedText.trim()
+  const translated = normalizeTranslatedBubbleText(region.translatedText)
   const text =
     view === 'translated'
       ? translated || '待翻译'
-      : region.sourceText
+      : normalizeOcrBubbleText(region.sourceText)
   if (!text.trim()) return null
   const layoutRegion =
     view === 'translated' && translated
@@ -125,6 +135,7 @@ function RegionOverlay({
     text,
     page.width,
     page.height,
+    measureTextWidth,
   )
   const orientation =
     region.orientation ?? (region.height > region.width * 1.35 ? 'vertical' : 'horizontal')
@@ -144,6 +155,7 @@ function RegionOverlay({
       className="mobile-page-region-text"
       style={{
         color: region.color,
+        fontFamily: LAYOUT_FONT_FAMILY,
         fontSize: `${layout.cqwFontSize}cqw`,
         lineHeight: region.lineHeight ?? 1.2,
         textAlign: region.align ?? 'center',

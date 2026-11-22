@@ -1,4 +1,5 @@
 import type { LocalOcrRegion } from '../domain/types'
+import { normalizeOcrBubbleText } from './textNormalization'
 
 type Orientation = 'horizontal' | 'vertical'
 
@@ -162,63 +163,18 @@ function mergeRegions(
     sorted[0],
   )
   return {
-    sourceText: dedupeOcrLines(
+    sourceText: normalizeOcrBubbleText(
       sorted
         .map((region) => region.sourceText.trim())
-        .filter(Boolean),
-    ).join('\n'),
+        .filter(Boolean)
+        .join('\n'),
+    ),
     x: box.x,
     y: box.y,
     width: Math.min(pageWidth - box.x, box.width),
     height: Math.min(pageHeight - box.y, box.height),
     orientation,
   }
-}
-
-function dedupeOcrLines(lines: string[]): string[] {
-  const result: string[] = []
-  for (const line of lines) {
-    const normalized = normalizedOcrText(line)
-    const previousIndex = result.length - 1
-    if (!normalized || previousIndex < 0) {
-      result.push(line)
-      continue
-    }
-    const previous = result[previousIndex]
-    const previousNormalized = normalizedOcrText(previous)
-    if (!previousNormalized) {
-      result.push(line)
-      continue
-    }
-    const shorter =
-      normalized.length <= previousNormalized.length
-        ? normalized
-        : previousNormalized
-    const longer =
-      normalized.length > previousNormalized.length
-        ? normalized
-        : previousNormalized
-    let prefix = 0
-    while (
-      prefix < shorter.length &&
-      shorter[prefix] === longer[prefix]
-    ) {
-      prefix += 1
-    }
-    const sameText =
-      shorter.length >= 5 &&
-      textSimilarity(normalized, previousNormalized) >= 0.82
-    const truncatedVersion =
-      shorter.length >= 3 && prefix / shorter.length >= 0.62
-    if (sameText || truncatedVersion) {
-      if (normalized.length > previousNormalized.length) {
-        result[previousIndex] = line
-      }
-      continue
-    }
-    result.push(line)
-  }
-  return result
 }
 
 /**
@@ -276,10 +232,102 @@ export function groupOcrRegions(
     group.push(region)
     groups.set(root, group)
   })
-  return Array.from(groups.values(), (group) =>
+  const merged = Array.from(groups.values(), (group) =>
     group.length === 1
       ? group[0]
       : mergeRegions(group, Math.max(1, pageWidth), Math.max(1, pageHeight)),
+  )
+  return mergeTinyFragments(merged, pageWidth, pageHeight)
+}
+
+function mergeTinyFragments(
+  regions: LocalOcrRegion[],
+  pageWidth: number,
+  pageHeight: number,
+): LocalOcrRegion[] {
+  const merged = [...regions]
+  let changed = true
+  while (changed) {
+    changed = false
+    for (let firstIndex = 0; firstIndex < merged.length; firstIndex += 1) {
+      for (
+        let secondIndex = firstIndex + 1;
+        secondIndex < merged.length;
+        secondIndex += 1
+      ) {
+        if (
+          !shouldMergeTinyFragments(
+            merged[firstIndex],
+            merged[secondIndex],
+            Math.max(1, pageWidth),
+            Math.max(1, pageHeight),
+          )
+        ) {
+          continue
+        }
+        const combined = mergeRegions(
+          [merged[firstIndex], merged[secondIndex]],
+          Math.max(1, pageWidth),
+          Math.max(1, pageHeight),
+        )
+        combined.orientation =
+          combined.height > combined.width * 1.35
+            ? 'vertical'
+            : combined.orientation
+        merged.splice(secondIndex, 1)
+        merged.splice(firstIndex, 1, combined)
+        changed = true
+        break
+      }
+      if (changed) break
+    }
+  }
+  return merged
+}
+
+function shouldMergeTinyFragments(
+  first: LocalOcrRegion,
+  second: LocalOcrRegion,
+  pageWidth: number,
+  pageHeight: number,
+): boolean {
+  const firstLength = normalizedOcrText(first.sourceText).length
+  const secondLength = normalizedOcrText(second.sourceText).length
+  if (
+    Math.max(firstLength, secondLength) > 4 ||
+    Math.min(firstLength, secondLength) > 2
+  ) {
+    return false
+  }
+  const horizontalGap = gapBetween(
+    first.x,
+    first.width,
+    second.x,
+    second.width,
+  )
+  const verticalGap = gapBetween(
+    first.y,
+    first.height,
+    second.y,
+    second.height,
+  )
+  const horizontalCenterGap = Math.abs(
+    first.x + first.width / 2 - (second.x + second.width / 2),
+  )
+  const verticalCenterGap = Math.abs(
+    first.y + first.height / 2 - (second.y + second.height / 2),
+  )
+  const stacked =
+    horizontalCenterGap <= pageWidth * 0.045 &&
+    verticalGap <= pageHeight * 0.035
+  const adjacent =
+    verticalCenterGap <= pageHeight * 0.045 &&
+    horizontalGap <= pageWidth * 0.035
+  if (!stacked && !adjacent) return false
+  const combined = unionBox(first, second)
+  return (
+    combined.width <= pageWidth * 0.16 &&
+    combined.height <= pageHeight * 0.12
   )
 }
 

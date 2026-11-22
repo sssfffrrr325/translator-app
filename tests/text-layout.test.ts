@@ -3,6 +3,7 @@ import { manualRegion } from '../src/platform/translation'
 import {
   fitRegionText,
   fitText,
+  wrapText,
 } from '../src/layout/textLayout'
 import {
   fitMaskedRegion,
@@ -61,6 +62,16 @@ describe('移动端文字排布', () => {
     expect(layout.textHeight).toBeCloseTo(0.18 * 1200 * 0.88)
     expect(layout.lines.some((line) => line.includes('\n'))).toBe(false)
     expect(layout.fits).toBe(true)
+  })
+
+  it('中文断行不会让闭标点出现在行首', () => {
+    const lines = wrapText(
+      '在见那个人的场合，使用从那个人那里收到的礼物',
+      130,
+      20,
+      'horizontal',
+    )
+    expect(lines.some((line) => /^[，。！？]/u.test(line))).toBe(false)
   })
 
   it('本地 OCR 根据文字行宽高推断横竖排版', () => {

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { collapseDuplicateRegions } from '../src/layout/regionOverlap'
+import {
+  collapseDuplicateRegions,
+  mergeTinyMangaRegions,
+} from '../src/layout/regionOverlap'
+import { manualRegion } from '../src/platform/translation'
 
 describe('区域重叠保护', () => {
   it('丢弃同一气泡的重复 OCR 区域并保留更完整的译文', () => {
@@ -49,5 +53,35 @@ describe('区域重叠保护', () => {
     ])
 
     expect(regions.map((region) => region.id)).toEqual(['left', 'right'])
+  })
+
+  it('阅读旧页面时合并同一气泡中的孤立单字', () => {
+    const regions = mergeTinyMangaRegions([
+      {
+        ...manualRegion(),
+        id: 'ri',
+        sourceText: '理',
+        translatedText: '理',
+        x: 0.462384,
+        y: 0.750625,
+        width: 0.020544,
+        height: 0.018125,
+      },
+      {
+        ...manualRegion(),
+        id: 'yo',
+        sourceText: 'よ',
+        translatedText: '哟',
+        x: 0.468171,
+        y: 0.785833,
+        width: 0.014757,
+        height: 0.011875,
+      },
+    ])
+
+    expect(regions).toHaveLength(1)
+    expect(regions[0].sourceText).toBe('理\nよ')
+    expect(regions[0].translatedText).toBe('理\n哟')
+    expect(regions[0].orientation).toBe('vertical')
   })
 })

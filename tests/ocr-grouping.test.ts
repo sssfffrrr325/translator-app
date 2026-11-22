@@ -272,4 +272,33 @@ describe('气泡级 OCR 区域合并', () => {
       '自然な行動ですし\n贈り物を適切に活用じている',
     )
   })
+
+  it('把同一小气泡中的孤立单字合并成一个区域', () => {
+    const merged = groupOcrRegions(
+      [
+        {
+          sourceText: '理',
+          x: 399.5,
+          y: 900.7,
+          width: 17.8,
+          height: 21.8,
+          orientation: 'horizontal',
+        },
+        {
+          sourceText: 'よ',
+          x: 404.5,
+          y: 943,
+          width: 12.8,
+          height: 14.3,
+          orientation: 'horizontal',
+        },
+      ],
+      864,
+      1200,
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toBe('理\nよ')
+    expect(merged[0].orientation).toBe('vertical')
+  })
 })

@@ -2,7 +2,7 @@
 
 更新日期：2026-11-22
 
-当前版本：1.4.1（versionCode 9）
+当前版本：1.4.2（versionCode 10）
 
 项目根目录：`C:\Users\sssfffrrr\Desktop\临时文件\translator app`
 
@@ -141,7 +141,7 @@ Capacitor WebView: android/app/src/main/assets/public
 - `scripts/build-android-debug.ps1`：前端构建、Capacitor 同步、Gradle APK、签名校验。
 - `scripts/start-android-emulator.ps1`：启动 AVD、配置代理、安装 APK、启动应用。
 - `scripts/cdp-eval.mjs`：开发期通过 Chrome DevTools Protocol 检查 WebView。
-- `tests/`：10 个 Vitest 测试文件。
+- `tests/`：12 个 Vitest 测试文件。
 - `docs/TEST_REPORT.md`：历史测试记录，不包含最新术语和视觉能力。
 
 ## 5. 路由与页面职责
@@ -605,9 +605,18 @@ Authorization: Bearer <Android Keystore 中的密钥>
 ### 动态字号
 
 - 按区域宽高、文本长度、方向和行高计算。
+- 浏览器使用离屏 DOM 文本按实际字体整形结果测量行宽，避免 Canvas 字体回退误判。
 - 使用二分搜索寻找能容纳文字的最大字号。
 - 字号最终转换为页面容器相对单位 `cqw`。
 - 阅读页和编辑页共用同一算法。
+
+### 文本规范化和换行
+
+- OCR 合并结果会清理扫描前缀和相邻重复读数。
+- 中文分行在重排时不插入额外空格。
+- 渲染使用预先计算好的最终换行，`white-space: pre` 禁止 WebView 二次换行。
+- 页面关闭移动端自动字号扩张，避免计算字号与实际字号不一致。
+- 单字、短碎片只有在空间高度重叠或邻近时才归并，防止跨气泡误合并。
 
 ### 文字方向
 
@@ -678,7 +687,7 @@ pnpm android:emulator
 当前输出：
 
 ```text
-dist-apk\manyitai-1.4.1-debug.apk
+dist-apk\manyitai-1.4.2-debug.apk
 ```
 
 Android 工具：
@@ -695,13 +704,13 @@ AVD: Manyitai_API36
 1. 启动 `Manyitai_API36`。
 2. 等待 `sys.boot_completed=1`。
 3. 根据宿主机代理设置配置模拟器代理。
-4. 安装当前 1.4.1 APK。
+4. 安装当前 1.4.2 APK。
 5. 启动 `com.manyitai.mobile/.MainActivity`。
 
 当前自动化测试基线：
 
-- 10 个测试文件。
-- 46 项测试。
+- 12 个测试文件。
+- 58 项测试。
 - 覆盖页面、存储、术语、视觉提示、OCR 合并、翻译请求和自动管线。
 
 ## 19. AI Agent 修改规则
