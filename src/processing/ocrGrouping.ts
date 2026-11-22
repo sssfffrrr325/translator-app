@@ -1,4 +1,8 @@
 import type { DetectedBubble, LocalOcrRegion } from '../domain/types'
+import {
+  japanesePlausibilityScore,
+  type TextLanguage,
+} from './languageContext'
 import { normalizeOcrBubbleText } from './textNormalization'
 
 type Orientation = 'horizontal' | 'vertical'
@@ -449,6 +453,7 @@ function centerDistance(
  */
 export function mergeOcrRegionCandidates(
   candidates: WeightedOcrRegion[],
+  options: { sourceLanguage?: TextLanguage } = {},
 ): LocalOcrRegion[] {
   const clusters: WeightedOcrRegion[][] = []
   const ordered = [...candidates].sort(
@@ -462,7 +467,9 @@ export function mergeOcrRegionCandidates(
     else clusters[clusterIndex].push(candidate)
   }
   return clusters
-    .map((cluster) => selectClusterReading(cluster))
+    .map((cluster) =>
+      selectClusterReading(cluster, options.sourceLanguage ?? 'unknown'),
+    )
     .sort((left, right) => left.y - right.y || left.x - right.x)
     .map(({ quality: _quality, priority: _priority, ...region }) => region)
 }
@@ -505,6 +512,7 @@ function sameOcrCluster(
 
 function selectClusterReading(
   cluster: WeightedOcrRegion[],
+  sourceLanguage: TextLanguage,
 ): WeightedOcrRegion {
   const readings = new Map<
     string,
@@ -513,6 +521,7 @@ function selectClusterReading(
       count: number
       quality: number
       priority: number
+      plausibility: number
       length: number
       area: number
     }
@@ -528,6 +537,10 @@ function selectClusterReading(
         count: 1,
         quality: candidate.quality ?? 1,
         priority: candidate.priority ?? 1,
+        plausibility:
+          sourceLanguage === 'japanese'
+            ? japanesePlausibilityScore(candidate.sourceText)
+            : 0,
         length,
         area,
       })
@@ -542,6 +555,12 @@ function selectClusterReading(
       existing.priority,
       candidate.priority ?? 1,
     )
+    existing.plausibility = Math.max(
+      existing.plausibility,
+      sourceLanguage === 'japanese'
+        ? japanesePlausibilityScore(candidate.sourceText)
+        : 0,
+    )
     if (length >= existing.length) {
       existing.text = candidate.sourceText
       existing.length = length
@@ -550,6 +569,9 @@ function selectClusterReading(
   }
   const bestReading = Array.from(readings.values()).sort((left, right) => {
     if (left.length !== right.length) return right.length - left.length
+    if (left.plausibility !== right.plausibility) {
+      return right.plausibility - left.plausibility
+    }
     if (left.priority !== right.priority) {
       return right.priority - left.priority
     }

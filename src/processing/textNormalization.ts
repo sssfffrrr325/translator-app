@@ -1,3 +1,8 @@
+import {
+  normalizeOcrTextForLanguage,
+  type TextLanguage,
+} from './languageContext'
+
 function normalizedLine(value: string): string {
   return value
     .normalize('NFC')
@@ -89,11 +94,14 @@ function joinReflowedLines(lines: string[]): string {
  * OCR often returns repeated high-resolution readings and prefixed scan
  * markers. Preserve semantic lines while removing adjacent near-duplicates.
  */
-export function normalizeOcrBubbleText(text: string): string {
+export function normalizeOcrBubbleText(
+  text: string,
+  language: TextLanguage = 'unknown',
+): string {
   const lines = dedupeRelatedFragments(
     text.replace(/\r\n?/g, '\n').split('\n'),
   )
-  return lines.join('\n').trim()
+  return normalizeOcrTextForLanguage(lines.join('\n'), language).trim()
 }
 
 /**

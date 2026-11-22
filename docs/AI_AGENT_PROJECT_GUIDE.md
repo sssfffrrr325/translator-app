@@ -104,6 +104,7 @@ Capacitor WebView: android/app/src/main/assets/public
 - `src/processing/autoPipeline.ts`：整章 OCR → 术语发现 → 逐页翻译。
 - `src/processing/ocrGrouping.ts`：OCR 行合并为气泡级区域。
 - `src/processing/textNormalization.ts`：OCR 重复碎片清理和中文译文重排。
+- `src/processing/languageContext.ts`：源语言识别、日语 OCR 字符修复和候选语言可信度。
 - `src/processing/jobQueue.ts`：作品级翻译任务互斥和跨作品顺序队列。
 - `src/processing/ProcessingContext.tsx`：把管线接入 React 全局状态。
 - `src/platform/localOcr.ts`：调用原生 OCR/视觉插件。
@@ -420,6 +421,13 @@ settings: key
 5. 气泡内 OCR 结果按气泡实例合并成一个翻译区域。
 6. 仍未获得文字的气泡会保留为 `needsReview` 待补译框。
 
+### 源语言语境
+
+- 根据假名、汉字和拉丁字符比例识别 `japanese`、`chinese`、`latin`、`mixed` 或 `unknown`。
+- 日语页面会清除假名边界处误识别出的孤立拉丁字符，但保留 `1on1` 等合法混合写法。
+- OCR 候选选择加入日语词形可信度，优先选择完整假名读数而不是形近拉丁字符读数。
+- 翻译和术语发现请求同时包含 `sourceLanguage`；日语语境下禁止输出没有原文依据的英文插入。
+
 ### 本地视觉实现
 
 - Image Labeler 置信度阈值约 0.45。
@@ -727,7 +735,7 @@ AVD: Manyitai_API36
 当前自动化测试基线：
 
 - 12 个测试文件。
-- 61 项测试。
+- 67 项测试。
 - 覆盖页面、存储、术语、视觉提示、OCR 合并、翻译请求和自动管线。
 
 ## 19. AI Agent 修改规则

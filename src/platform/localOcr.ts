@@ -12,6 +12,7 @@ import {
   mergeOcrRegionCandidates,
   mergeOcrRegionsWithinBubbles,
 } from '../processing/ocrGrouping'
+import { detectTextLanguage } from '../processing/languageContext'
 
 interface NativeOcrResult {
   engine: string
@@ -133,7 +134,12 @@ export async function analyzeImage(
       }))
     }),
   ]
-  const baseRegions = mergeOcrRegionCandidates(baseCandidates)
+  const sourceLanguage = detectTextLanguage(
+    baseCandidates.map((region) => region.sourceText),
+  )
+  const baseRegions = mergeOcrRegionCandidates(baseCandidates, {
+    sourceLanguage,
+  })
   const detectedBubbles = fullResult.bubbles ?? []
   const bubbleRegions = await analyzeBubbleRegions(
     image,
@@ -142,10 +148,10 @@ export async function analyzeImage(
     detectedBubbles,
     baseRegions,
   )
-  let mergedRegions = mergeOcrRegionCandidates([
-    ...baseCandidates,
-    ...bubbleRegions,
-  ])
+  let mergedRegions = mergeOcrRegionCandidates(
+    [...baseCandidates, ...bubbleRegions],
+    { sourceLanguage },
+  )
   let bubbleGroupedRegions = mergeOcrRegionsWithinBubbles(
     mergedRegions,
     detectedBubbles,
@@ -160,11 +166,10 @@ export async function analyzeImage(
     detectedBubbles,
   )
   if (focusRegions.length > 0) {
-    mergedRegions = mergeOcrRegionCandidates([
-      ...baseCandidates,
-      ...bubbleRegions,
-      ...focusRegions,
-    ])
+    mergedRegions = mergeOcrRegionCandidates(
+      [...baseCandidates, ...bubbleRegions, ...focusRegions],
+      { sourceLanguage },
+    )
     bubbleGroupedRegions = mergeOcrRegionsWithinBubbles(
       mergedRegions,
       detectedBubbles,
@@ -187,6 +192,7 @@ export async function analyzeImage(
       ' + Visual Context',
     bubbles: detectedBubbles,
     bubbleError: fullResult.bubbleError,
+    sourceLanguage,
     regions: finalRegions,
     visualContext: buildVisualContext(fullResult.visualContext),
   }

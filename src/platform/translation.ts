@@ -14,6 +14,10 @@ import {
   normalizeOcrBubbleText,
   normalizeTranslatedBubbleText,
 } from '../processing/textNormalization'
+import {
+  detectTextLanguage,
+  sourceLanguageName,
+} from '../processing/languageContext'
 
 export interface TranslationPromptContext {
   previousContext?: string
@@ -32,11 +36,17 @@ export async function translateRegions(
   context?: TranslationContext,
 ): Promise<MangaRegion[]> {
   if (!apiKey.trim()) throw new Error('请先在设置中填写 API 密钥')
+  const sourceLanguage = detectTextLanguage(
+    regions.map((region) => region.sourceText),
+  )
   const pending = regions
     .filter((region) => region.sourceText.trim())
     .map((region) => ({
       ...region,
-      sourceText: normalizeOcrBubbleText(region.sourceText),
+      sourceText: normalizeOcrBubbleText(
+        region.sourceText,
+        sourceLanguage,
+      ),
     }))
   if (pending.length === 0) throw new Error('没有可翻译的原文')
   const translated = new Map<string, string>()
@@ -340,6 +350,9 @@ export function buildTranslationRequestBody(
       ? { previousContext: contextOrPrevious }
       : contextOrPrevious
   const glossary = context.glossary ?? []
+  const sourceLanguage = detectTextLanguage(
+    pending.map((region) => region.sourceText),
+  )
   return {
     model: settings.model,
     temperature: 0,
@@ -359,6 +372,10 @@ export function buildTranslationRequestBody(
           'visualContext 是本地图像识别得到的场景、人物数量和表情提示，仅用于判断语气、称谓和代词指向，不得自行补写画面中不存在的事实。' +
           'workProfile 是整章题材、语气、人物关系和相似作品参考。只有 similarWorks 的 confidence 不低于 0.82 时，才可采用其中已经确立的中文专名；否则使用规范且稳定的音译。' +
           'sourceTags 是来源网站的官方作品标签，可辅助确定题材、人物关系、语气和专有名词；不得据此编造正文不存在的信息。' +
+          `sourceLanguage 是本地识别的源语言语境：${sourceLanguageName(sourceLanguage)}。` +
+          (sourceLanguage === 'japanese'
+            ? '日文漫画字体可能把假名误识别成孤立拉丁字母。应依据周围日语语义还原对白，禁止引入原文中没有依据的英文字母或英文词；只有明确的外来语、缩写、数字或专名才可保留拉丁字符。'
+            : '不要把字体形近字符误判成其他语言，也不要在译文中引入原文没有的语言内容。') +
           '同一段 sourceText 中的换行可能来自 OCR 分行或重复扫描。请按语义合并成自然对白，不要机械保留换行、碎片或重复短句；只有说话停顿或明确分段时才输出换行。' +
           '保留 id，不要输出解释。',
       },
@@ -366,6 +383,7 @@ export function buildTranslationRequestBody(
         role: 'user',
         content: JSON.stringify({
           targetLanguage,
+          sourceLanguage,
           instructions: settings.translationInstructions,
           glossary: glossary.length > 0 ? glossary : undefined,
           chapterSummary: context.chapterSummary || undefined,

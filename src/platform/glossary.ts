@@ -8,6 +8,10 @@ import type {
   WorkProfile,
 } from '../domain/types'
 import { newId } from '../data/repository'
+import {
+  detectTextLanguage,
+  sourceLanguageName,
+} from '../processing/languageContext'
 
 interface GlossarySource {
   page: number
@@ -140,6 +144,9 @@ export function buildGlossaryDiscoveryBody(
   visualHints: string[] = [],
   sourceTags: string[] = [],
 ): Record<string, unknown> {
+  const sourceLanguage = detectTextLanguage(
+    sources.map((source) => source.sourceText),
+  )
   return {
     model: settings.model,
     temperature: 0,
@@ -156,12 +163,14 @@ export function buildGlossaryDiscoveryBody(
           `输出 JSON：{"workProfile":{"genres":[],"setting":"","tone":"","characterRelationships":[],"similarWorks":[{"title":"","reason":"","confidence":0.0}]},"terms":[{"source":"原文","target":"${settings.targetLanguage || '简体中文'}固定译名","aliases":[],"category":"character|place|organization|term","gender":"male|female|unknown","note":"关系或身份"}]}。` +
           '仅当作品特征与某部知名 ACG 作品高度吻合且置信度不低于 0.82 时，才可参考该作品已有中文译名；不能仅凭相似氛围宣称是同一作品。高置信参考时人物名优先采用已确立的中文译法，否则采用稳定、自然且适合角色身份的规范音译。' +
           'sourceTags 是来源网站提供的作品标签，可作为题材、关系、氛围和既有译名的高优先级参考，但不得把标签中未出现在正文的内容强行写入译文。' +
+          `sourceLanguage 是本地识别的源语言语境：${sourceLanguageName(sourceLanguage)}。日文漫画中的孤立拉丁字符可能是字体形近造成的 OCR 误读，不应据此提取英文术语或改写日语称谓。` +
           '只提取明确出现且值得统一的术语；普通动词、语气词和完整句子不要提取。source 必须逐字来自输入。',
       },
       {
         role: 'user',
         content: JSON.stringify({
           targetLanguage: settings.targetLanguage,
+          sourceLanguage,
           instructions: settings.translationInstructions,
           visualHints,
           sourceTags,

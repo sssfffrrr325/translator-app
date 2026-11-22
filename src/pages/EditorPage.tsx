@@ -20,6 +20,7 @@ import {
 import { loadSecureApiKey } from '../platform/secureStorage'
 import { manualRegion, translateRegions } from '../platform/translation'
 import { toMangaRegions } from '../processing/autoPipeline'
+import { sourceLanguageName } from '../processing/languageContext'
 import { Icon } from '../components/Icon'
 import { MobilePageStage } from '../components/MobilePageStage'
 import { useProcessing } from '../processing/ProcessingContext'
@@ -132,8 +133,12 @@ export function EditorPage() {
       setLocalEditVersion((version) => version + 1)
       const visualHint =
         result.visualContext?.sceneHints.slice(0, 2).join('；') ?? ''
+      const languageHint = result.sourceLanguage
+        ? `语言语境：${sourceLanguageName(result.sourceLanguage)}`
+        : ''
       setNotice(
         `本地 ${result.engine} 已完成，识别到 ${regions.length} 个文字区域。` +
+          (languageHint ? ` ${languageHint}。` : '') +
           (visualHint ? ` 视觉语境：${visualHint}` : ''),
       )
     } catch (error) {

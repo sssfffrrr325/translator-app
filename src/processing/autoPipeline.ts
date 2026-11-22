@@ -245,7 +245,10 @@ export function toMangaRegions(
     page.height,
   ).map((region) => ({
     ...manualRegion(),
-    sourceText: normalizeOcrBubbleText(region.sourceText),
+    sourceText: normalizeOcrBubbleText(
+      region.sourceText,
+      analysis.sourceLanguage,
+    ),
     x: region.x / page.width,
     y: region.y / page.height,
     width: region.width / page.width,

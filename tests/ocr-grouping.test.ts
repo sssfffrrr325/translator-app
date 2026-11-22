@@ -263,6 +263,35 @@ describe('气泡级 OCR 区域合并', () => {
     expect(merged[0].sourceText).toBe('脳内リオ')
   })
 
+  it('日语语境优先选择完整假名而不是孤立拉丁字符读数', () => {
+    const merged = mergeOcrRegionCandidates(
+      [
+        {
+          sourceText: 'Nの番り',
+          x: 250,
+          y: 350,
+          width: 30,
+          height: 120,
+          quality: 4,
+          priority: 3,
+        },
+        {
+          sourceText: 'その香り',
+          x: 251,
+          y: 350,
+          width: 30,
+          height: 120,
+          quality: 2,
+          priority: 1,
+        },
+      ],
+      { sourceLanguage: 'japanese' },
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toBe('その香り')
+  })
+
   it('合并气泡时清除相邻的 OCR 重复碎片', () => {
     const merged = groupOcrRegions(
       [

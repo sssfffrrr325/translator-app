@@ -6,6 +6,13 @@ export type PageStatus =
 
 export type MangaWorkKind = 'work' | 'short'
 
+export type TextLanguage =
+  | 'japanese'
+  | 'chinese'
+  | 'latin'
+  | 'mixed'
+  | 'unknown'
+
 export interface MangaRegion {
   id: string
   sourceText: string
@@ -185,6 +192,7 @@ export interface DetectedBubble {
 export interface LocalOcrResult {
   engine: string
   regions: LocalOcrRegion[]
+  sourceLanguage?: TextLanguage
   bubbles?: DetectedBubble[]
   bubbleError?: string
   visualContext?: PageVisualContext
