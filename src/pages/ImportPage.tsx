@@ -86,7 +86,7 @@ export function ImportPage() {
     <div className="page">
       <section className="hero-card">
         <p className="eyebrow">START HERE</p>
-        <h1>今天，从哪一页开始？</h1>
+        <h1 className="hero-question-title">今天，从哪一页开始？</h1>
         <p>图片保存在手机本地，翻译阶段只向文本模型发送识别文字。</p>
       </section>
 
@@ -194,7 +194,11 @@ export function ImportPage() {
         </div>
         <div className="recent-list">
           {works.slice(0, 3).map((work) => (
-            <Link className="recent-row" to="/library" key={work.id}>
+            <Link
+              className="recent-row"
+              to={work.kind === 'short' ? '/short' : '/library'}
+              key={work.id}
+            >
               <span className="recent-cover">
                 {work.pages[0] ? (
                   <LocalImage blob={work.pages[0].image} alt="" />
@@ -204,7 +208,10 @@ export function ImportPage() {
               </span>
               <span>
                 <strong>{work.title}</strong>
-                <small>{work.pages.length} 页 · 本地保存</small>
+                <small>
+                  {work.kind === 'short' ? '短篇 · ' : ''}
+                  {work.pages.length} 页 · 本地保存
+                </small>
               </span>
             </Link>
           ))}

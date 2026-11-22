@@ -5,6 +5,7 @@ import type {
   MangaPage,
   MangaRegion,
   MangaWork,
+  MangaWorkKind,
   PageVisualContext,
   TranslationContext,
   TranslationMemory,
@@ -42,6 +43,7 @@ export function normalizeTranslationMemory(
 function normalizeWork(work: MangaWork): MangaWork {
   return {
     ...work,
+    kind: work.kind ?? 'work',
     sourceTags: work.sourceTags ?? [],
     glossary: work.glossary ?? [],
     translationMemory: normalizeTranslationMemory(work.translationMemory),
@@ -79,31 +81,39 @@ export async function inspectImage(
   }
 }
 
-export async function listWorks(): Promise<WorkWithPages[]> {
+export async function listWorks(
+  kind?: MangaWorkKind,
+): Promise<WorkWithPages[]> {
   const [works, pages] = await Promise.all([
     mobileDb.works.orderBy('updatedAt').reverse().toArray(),
     mobileDb.pages.toArray(),
   ])
-  return works.map((work) => ({
-    ...normalizeWork(work),
-    pages: pages
-      .filter((page) => page.workId === work.id)
-      .sort((left, right) => left.position - right.position),
-  }))
+  return works
+    .filter((work) => kind === undefined || (work.kind ?? 'work') === kind)
+    .map((work) => ({
+      ...normalizeWork(work),
+      pages: pages
+        .filter((page) => page.workId === work.id)
+        .sort((left, right) => left.position - right.position),
+    }))
 }
 
-export function observeWorks(): Observable<WorkWithPages[]> {
-  return liveQuery(listWorks)
+export function observeWorks(
+  kind?: MangaWorkKind,
+): Observable<WorkWithPages[]> {
+  return liveQuery(() => listWorks(kind))
 }
 
 export async function createWork(
   title: string,
   sourceTags: string[] = [],
+  kind: MangaWorkKind = 'work',
 ): Promise<MangaWork> {
   const now = new Date().toISOString()
   const work = {
     id: newId(),
     title: title.trim() || '未命名作品',
+    kind,
     sourceTags: Array.from(
       new Set(sourceTags.map((tag) => tag.trim()).filter(Boolean)),
     ),
@@ -161,8 +171,9 @@ export async function addPages(
 export async function importFiles(
   workTitle: string,
   files: File[],
+  kind: MangaWorkKind = 'work',
 ): Promise<MangaWork> {
-  const work = await createWork(workTitle)
+  const work = await createWork(workTitle, [], kind)
   const inspected = await Promise.all(
     files.map(async (file) => ({
       image: file,
@@ -367,6 +378,28 @@ export async function updatePageStatus(
     status,
     error,
     updatedAt: new Date().toISOString(),
+  })
+}
+
+export async function deletePage(pageId: string): Promise<void> {
+  await mobileDb.transaction('rw', mobileDb.works, mobileDb.pages, async () => {
+    const page = await mobileDb.pages.get(pageId)
+    if (!page) return
+    await mobileDb.pages.delete(pageId)
+    const remaining = await mobileDb.pages
+      .where('workId')
+      .equals(page.workId)
+      .toArray()
+    const now = new Date().toISOString()
+    remaining.sort((left, right) => left.position - right.position)
+    await mobileDb.pages.bulkPut(
+      remaining.map((item, index) => ({
+        ...item,
+        position: index + 1,
+        updatedAt: now,
+      })),
+    )
+    await mobileDb.works.update(page.workId, { updatedAt: now })
   })
 }
 

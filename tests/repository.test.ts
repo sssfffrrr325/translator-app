@@ -8,6 +8,7 @@ import {
 import {
   addPages,
   createWork,
+  deletePage,
   deleteWork,
   getChapterPages,
   getTranslationContext,
@@ -36,8 +37,73 @@ describe('Android 本地书架', () => {
 
     const works = await listWorks()
     expect(works).toHaveLength(1)
+    expect(works[0].kind).toBe('work')
     expect(works[0].pages.map((page) => page.position)).toEqual([1, 2])
     expect((await getChapterPages(work.id))[1].title).toBe('第二页')
+  })
+
+  it('短篇与普通作品分架，同批次页面共用作品上下文', async () => {
+    await createWork('普通作品')
+    const shortWork = await createWork(
+      '短篇批次',
+      ['原创', '日常'],
+      'short',
+    )
+    await addPages(shortWork.id, [
+      {
+        image: new Blob(['page-1'], { type: 'image/png' }),
+        title: '第一页',
+        width: 600,
+        height: 900,
+      },
+      {
+        image: new Blob(['page-2'], { type: 'image/png' }),
+        title: '第二页',
+        width: 600,
+        height: 900,
+      },
+    ])
+
+    expect((await listWorks('work')).map((work) => work.title)).toEqual([
+      '普通作品',
+    ])
+    const shortWorks = await listWorks('short')
+    expect(shortWorks).toHaveLength(1)
+    expect(shortWorks[0].kind).toBe('short')
+    expect(shortWorks[0].pages).toHaveLength(2)
+    expect((await getTranslationContext(shortWork.id)).sourceTags).toEqual([
+      '原创',
+      '日常',
+    ])
+  })
+
+  it('快速删除短篇页面后按原顺序重新编号', async () => {
+    const work = await createWork('短篇重排', [], 'short')
+    const [first, second, third] = await addPages(work.id, [
+      {
+        image: new Blob(['page-1'], { type: 'image/png' }),
+        title: '第一页',
+        width: 600,
+        height: 900,
+      },
+      {
+        image: new Blob(['page-2'], { type: 'image/png' }),
+        title: '第二页',
+        width: 600,
+        height: 900,
+      },
+      {
+        image: new Blob(['page-3'], { type: 'image/png' }),
+        title: '第三页',
+        width: 600,
+        height: 900,
+      },
+    ])
+
+    await deletePage(second.id)
+    const pages = await getChapterPages(work.id)
+    expect(pages.map((page) => page.id)).toEqual([first.id, third.id])
+    expect(pages.map((page) => page.position)).toEqual([1, 2])
   })
 
   it('删除作品时同时删除页面', async () => {

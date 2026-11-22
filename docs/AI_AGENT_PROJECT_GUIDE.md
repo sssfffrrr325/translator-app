@@ -1,8 +1,8 @@
 # 漫译台 Android 项目蓝图
 
-更新日期：2026-11-21
+更新日期：2026-11-22
 
-当前版本：1.3.0（versionCode 7）
+当前版本：1.4.1（versionCode 9）
 
 项目根目录：`C:\Users\sssfffrrr\Desktop\临时文件\translator app`
 
@@ -89,6 +89,7 @@ Capacitor WebView: android/app/src/main/assets/public
 - `src/pages/ImportPage.tsx`：导入首页、相册/相机入口、最近书架。
 - `src/pages/BrowserPage.tsx`：网页扫描、候选预览、选择与导入。
 - `src/pages/LibraryPage.tsx`：作品与页面列表、术语表入口、重新处理。
+- `src/pages/ShortLibraryPage.tsx`：短篇批次导入、完整页面平铺和页面级快速删除。
 - `src/pages/ReaderPage.tsx`：原文/译文阅读与翻页。
 - `src/pages/EditorPage.tsx`：本地识别、翻译、文字框编辑和自动保存。
 - `src/pages/GlossaryPage.tsx`：作品级术语表 CRUD 和自动分析。
@@ -140,7 +141,7 @@ Capacitor WebView: android/app/src/main/assets/public
 - `scripts/build-android-debug.ps1`：前端构建、Capacitor 同步、Gradle APK、签名校验。
 - `scripts/start-android-emulator.ps1`：启动 AVD、配置代理、安装 APK、启动应用。
 - `scripts/cdp-eval.mjs`：开发期通过 Chrome DevTools Protocol 检查 WebView。
-- `tests/`：9 个 Vitest 测试文件。
+- `tests/`：10 个 Vitest 测试文件。
 - `docs/TEST_REPORT.md`：历史测试记录，不包含最新术语和视觉能力。
 
 ## 5. 路由与页面职责
@@ -150,6 +151,7 @@ Capacitor WebView: android/app/src/main/assets/public
 | `/import` | ImportPage | 导入图片、相机、最近书架 |
 | `/browser` | BrowserPage | 内置浏览器扫描、候选预览、批量导入 |
 | `/library` | LibraryPage | 作品与页面管理、术语表入口、待处理页 |
+| `/short` | ShortLibraryPage | 短篇批次书架、本地/网页导入和页面快速删除 |
 | `/reader/:pageId` | ReaderPage | 阅读原文或译文、前后翻页 |
 | `/editor/:pageId` | EditorPage | OCR、翻译、文字属性、蒙版和自动保存 |
 | `/glossary/:workId` | GlossaryPage | 作品级术语表编辑和自动发现 |
@@ -167,6 +169,8 @@ Capacitor WebView: android/app/src/main/assets/public
 {
   id: string
   title: string
+  kind?: 'work' | 'short'
+  sourceTags?: string[]
   glossary?: GlossaryEntry[]
   translationMemory?: TranslationMemory
   workProfile?: WorkProfile
@@ -174,6 +178,8 @@ Capacitor WebView: android/app/src/main/assets/public
   updatedAt: string
 }
 ```
+
+`kind` 对旧数据缺省为 `work`；`short` 表示该作品位于独立短篇书架。普通作品卡片默认以首三页层叠显示，点击后才展开完整页面。
 
 ### `MangaPage`
 
@@ -332,6 +338,16 @@ settings: key
 6. 候选图片并发加载预览。
 7. 用户可取消选择不需要的推荐图或广告图。
 8. 导入时每张候选图单独创建一页，并保留 `sourceUrl`。
+9. 从短篇书架进入 `/browser?mode=short` 时，当前选择会作为同一个 `kind='short'` 作品导入。
+
+### 短篇导入
+
+1. 书架标题右侧的“短篇”入口进入独立短篇书架。
+2. 同一批图片创建一个 `kind='short'` 的作品，所有页面归入该作品。
+3. 同一批次共用一次 Pixiv 标签参考、一份术语表和一组跨页翻译上下文。
+4. 普通书架不显示短篇作品。
+5. 短篇作品内始终平铺展示所有页面，不折叠为层叠封面。
+6. 每个短篇页面右上角提供快速删除；删除后剩余页面按原顺序重新编号。
 
 ## 9. 网页扫描实现
 
@@ -662,7 +678,7 @@ pnpm android:emulator
 当前输出：
 
 ```text
-dist-apk\manyitai-1.3.0-debug.apk
+dist-apk\manyitai-1.4.1-debug.apk
 ```
 
 Android 工具：
@@ -679,13 +695,13 @@ AVD: Manyitai_API36
 1. 启动 `Manyitai_API36`。
 2. 等待 `sys.boot_completed=1`。
 3. 根据宿主机代理设置配置模拟器代理。
-4. 安装当前 1.3.0 APK。
+4. 安装当前 1.4.1 APK。
 5. 启动 `com.manyitai.mobile/.MainActivity`。
 
 当前自动化测试基线：
 
 - 10 个测试文件。
-- 42 项测试。
+- 46 项测试。
 - 覆盖页面、存储、术语、视觉提示、OCR 合并、翻译请求和自动管线。
 
 ## 19. AI Agent 修改规则
@@ -742,7 +758,7 @@ pnpm android:debug
 
 ## 21. 项目目录的 Git 说明
 
-`translator app` 当前目录本身没有独立的 `.git`。同级的 `translator` 是桌面端 Git 仓库。后续 Agent 不应把移动端修改误提交到桌面端仓库，除非用户明确要求并确认目标仓库。
+`translator app` 已拥有独立 `.git` 仓库。同级 `translator` 是桌面端仓库。移动端修改只能在 `translator app` 内提交。
 
 ## 22. 定义“完成”的最低标准
 

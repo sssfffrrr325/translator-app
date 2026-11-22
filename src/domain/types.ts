@@ -4,6 +4,8 @@ export type PageStatus =
   | 'FAILED'
   | 'COMPLETED'
 
+export type MangaWorkKind = 'work' | 'short'
+
 export interface MangaRegion {
   id: string
   sourceText: string
@@ -43,6 +45,7 @@ export interface MangaPage {
 export interface MangaWork {
   id: string
   title: string
+  kind?: MangaWorkKind
   sourceTags?: string[]
   glossary?: GlossaryEntry[]
   translationMemory?: TranslationMemory

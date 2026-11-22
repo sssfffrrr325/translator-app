@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { BrowserCandidate, BrowserScanResult } from '../domain/types'
 import {
   createWork,
@@ -20,6 +20,8 @@ import { useProcessing } from '../processing/ProcessingContext'
 
 export function BrowserPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const shortMode = searchParams.get('mode') === 'short'
   const [url, setUrl] = useState(DEFAULT_BROWSER_URL)
   const [scan, setScan] = useState<BrowserScanResult | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -116,6 +118,7 @@ export function BrowserPage() {
       const work = await createWork(
         title || scan.pageTitle || '网页漫画',
         scan.tags,
+        shortMode ? 'short' : 'work',
       )
       const inputs = []
       for (const [index, candidate] of chosen.entries()) {
@@ -134,7 +137,7 @@ export function BrowserPage() {
       const pages = await addPages(work.id, inputs)
       void startWork(work.id)
       setNotice(`已将 ${pages.length} 张图片分别导入为漫画页。`)
-      navigate('/library')
+      navigate(shortMode ? '/short' : '/library')
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error))
     } finally {
@@ -145,12 +148,19 @@ export function BrowserPage() {
   return (
     <div className="page browser-page">
       <header className="subpage-header">
-        <button type="button" onClick={() => navigate('/import')}>
+        <button
+          type="button"
+          onClick={() => navigate(shortMode ? '/short' : '/import')}
+        >
           <Icon name="back" />
         </button>
         <div>
           <strong>内置网页浏览器</strong>
-          <small>保留登录状态与扫描顺序</small>
+          <small>
+            {shortMode
+              ? '扫描内容将作为同一短篇批次导入'
+              : '保留登录状态与扫描顺序'}
+          </small>
         </div>
         <span className="local-pill">Android</span>
       </header>
@@ -269,7 +279,9 @@ export function BrowserPage() {
             >
               {busy === 'import'
                 ? '正在导入…'
-                : `导入勾选图片（${selected.size} 张）`}
+                : shortMode
+                  ? `导入为同一短篇（${selected.size} 张）`
+                  : `导入勾选图片（${selected.size} 张）`}
             </button>
           </section>
         </>
