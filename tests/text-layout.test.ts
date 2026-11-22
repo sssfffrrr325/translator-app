@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest'
+import { manualRegion } from '../src/platform/translation'
+import {
+  fitRegionText,
+  fitText,
+} from '../src/layout/textLayout'
+import {
+  fitMaskedRegion,
+  fitRegionMask,
+} from '../src/layout/maskLayout'
+import { toMangaRegions } from '../src/processing/autoPipeline'
+
+describe('移动端文字排布', () => {
+  it('较长译文会在同一文字框内自动缩小字号', () => {
+    const short = fitText('短句', 180, 120, 'horizontal', 1.2)
+    const long = fitText(
+      '这是一段明显更长的漫画对白，需要在有限气泡空间内完整排列',
+      180,
+      120,
+      'horizontal',
+      1.2,
+    )
+    expect(long.fontSize).toBeLessThan(short.fontSize)
+    expect(long.lines.length).toBeGreaterThan(1)
+  })
+
+  it('窄竖排文字框会按宽度和高度计算字号', () => {
+    const layout = fitRegionText(
+      {
+        ...manualRegion(),
+        width: 0.025,
+        height: 0.12,
+        orientation: 'vertical',
+      },
+      '加油哦',
+      1080,
+    )
+    expect(layout.fontSize).toBeLessThanOrEqual(28)
+    expect(layout.cqwFontSize).toBeLessThan(4)
+    expect(layout.fits).toBe(true)
+  })
+
+  it('本地 OCR 根据文字行宽高推断横竖排版', () => {
+    const [vertical, horizontal] = toMangaRegions(
+      {
+        engine: 'test',
+        regions: [
+          {
+            sourceText: 'たて',
+            x: 10,
+            y: 20,
+            width: 30,
+            height: 120,
+          },
+          {
+            sourceText: 'よこ',
+            x: 10,
+            y: 200,
+            width: 160,
+            height: 40,
+          },
+        ],
+      },
+      { width: 1000, height: 1500 },
+    )
+    expect(vertical.orientation).toBe('vertical')
+    expect(horizontal.orientation).toBe('horizontal')
+  })
+
+  it('蒙版会按行框增加安全边距，并保持画面内坐标', () => {
+    const mask = fitRegionMask(
+      {
+        x: 0.1,
+        y: 0.2,
+        width: 0.24,
+        height: 0.08,
+      },
+      800,
+      1200,
+    )
+    expect(mask.x).toBeLessThan(0.1)
+    expect(mask.y).toBeLessThan(0.2)
+    expect(mask.x + mask.width).toBeGreaterThan(0.34)
+    expect(mask.y + mask.height).toBeGreaterThan(0.28)
+    expect(mask.width).toBeLessThan(0.3)
+    expect(mask.height).toBeLessThan(0.15)
+  })
+
+  it('窄文字行至少获得页面宽度比例的安全边距', () => {
+    const narrow = fitRegionMask(
+      {
+        x: 0.4,
+        y: 0.4,
+        width: 0.012,
+        height: 0.004,
+      },
+      1080,
+      1600,
+    )
+    expect(narrow.horizontalPadding).toBeGreaterThanOrEqual(0.011)
+    expect(narrow.verticalPadding).toBeGreaterThan(0)
+  })
+
+  it('靠近页面边缘的蒙版不会超出图片范围', () => {
+    const mask = fitRegionMask(
+      {
+        x: 0,
+        y: 0,
+        width: 0.2,
+        height: 0.1,
+      },
+      1080,
+      1600,
+    )
+    expect(mask.x).toBe(0)
+    expect(mask.y).toBe(0)
+    expect(mask.x + mask.width).toBeLessThanOrEqual(1)
+    expect(mask.y + mask.height).toBeLessThanOrEqual(1)
+  })
+
+  it('译文区域与蒙版使用相同的扩展后安全区域', () => {
+    const region = {
+      ...manualRegion(),
+      x: 0.2,
+      y: 0.25,
+      width: 0.16,
+      height: 0.08,
+      translatedText: '这段译文需要更大的安全区域',
+    }
+    const mask = fitRegionMask(region, 850, 1200)
+    const maskedRegion = fitMaskedRegion(region, 850, 1200)
+
+    expect(maskedRegion.x).toBeCloseTo(mask.x)
+    expect(maskedRegion.y).toBeCloseTo(mask.y)
+    expect(maskedRegion.width).toBeCloseTo(mask.width)
+    expect(maskedRegion.height).toBeCloseTo(mask.height)
+    expect(maskedRegion.width).toBeGreaterThan(region.width)
+    expect(maskedRegion.height).toBeGreaterThan(region.height)
+  })
+})
