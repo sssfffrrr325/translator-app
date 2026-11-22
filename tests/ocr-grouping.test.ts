@@ -202,4 +202,74 @@ describe('气泡级 OCR 区域合并', () => {
     )
     expect(merged.map((region) => region.sourceText)).toContain('から')
   })
+
+  it('同一气泡的多尺度 OCR 即使误读不同也按空间去重', () => {
+    const merged = mergeOcrRegionCandidates([
+      {
+        sourceText: 'で貰\n普すっ\n通よた\nにね方',
+        x: 252,
+        y: 330,
+        width: 77,
+        height: 89,
+        quality: 4,
+      },
+      {
+        sourceText: '責った方\nですよね\n…普通に',
+        x: 252,
+        y: 330,
+        width: 78,
+        height: 109,
+        quality: 2,
+      },
+    ])
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toContain('責った方')
+  })
+
+  it('合并气泡时清除相邻的 OCR 重复碎片', () => {
+    const merged = groupOcrRegions(
+      [
+        {
+          sourceText: '自然な行動ですし',
+          x: 360,
+          y: 600,
+          width: 300,
+          height: 20,
+          orientation: 'horizontal',
+        },
+        {
+          sourceText: '自然な行重',
+          x: 360,
+          y: 625,
+          width: 250,
+          height: 20,
+          orientation: 'horizontal',
+        },
+        {
+          sourceText: '贈り物をi',
+          x: 360,
+          y: 650,
+          width: 160,
+          height: 20,
+          orientation: 'horizontal',
+        },
+        {
+          sourceText: '贈り物を適切に活用じている',
+          x: 360,
+          y: 675,
+          width: 320,
+          height: 20,
+          orientation: 'horizontal',
+        },
+      ],
+      864,
+      1200,
+    )
+
+    expect(merged).toHaveLength(1)
+    expect(merged[0].sourceText).toBe(
+      '自然な行動ですし\n贈り物を適切に活用じている',
+    )
+  })
 })

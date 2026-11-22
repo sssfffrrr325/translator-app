@@ -37,7 +37,11 @@ export function wrapText(
     }
     return columns
   }
-  const tokens = normalized.split(
+  // OCR and model output often preserve hard line breaks. They must be
+  // reflowed into the measured lines, otherwise the browser renders extra
+  // lines that fitText never counted.
+  const reflowed = normalized.replace(/\s+/g, ' ')
+  const tokens = reflowed.split(
     /(\s+|(?=[\u3000-\u9fff\uff00-\uffef])|(?<=[\u3000-\u9fff\uff00-\uffef]))/u,
   )
   const lines: string[] = []
@@ -108,13 +112,14 @@ export function fitRegionText(
   region: MangaRegion,
   text: string,
   pageWidth: number,
+  pageHeight: number,
 ): RegionTextLayout {
   const orientation =
     region.orientation ??
     (region.height > region.width * 1.35 ? 'vertical' : 'horizontal')
   const lineHeight = region.lineHeight ?? 1.2
   const textWidth = Math.max(1, region.width * pageWidth * 0.88)
-  const textHeight = Math.max(1, region.height * pageWidth * 0.88)
+  const textHeight = Math.max(1, region.height * pageHeight * 0.88)
   const fitted = fitText(
     text,
     textWidth,

@@ -1,8 +1,9 @@
-import { forwardRef } from 'react'
+import { forwardRef, useMemo } from 'react'
 import type { MangaPage, MangaRegion } from '../domain/types'
 import { LocalImage } from './LocalImage'
 import { fitRegionText } from '../layout/textLayout'
 import { fitMaskedRegion, fitRegionMask } from '../layout/maskLayout'
+import { collapseDuplicateRegions } from '../layout/regionOverlap'
 
 interface MobilePageStageProps {
   page: MangaPage
@@ -25,6 +26,14 @@ export const MobilePageStage = forwardRef<HTMLDivElement, MobilePageStageProps>(
     },
     ref,
   ) {
+    const regions = useMemo(
+      () =>
+        collapseDuplicateRegions(
+          page.regions,
+          selectedId ? [selectedId] : [],
+        ),
+      [page.regions, selectedId],
+    )
     return (
       <div
         ref={ref}
@@ -33,7 +42,7 @@ export const MobilePageStage = forwardRef<HTMLDivElement, MobilePageStageProps>(
       >
         <LocalImage blob={page.image} alt={`第 ${page.position} 页`} />
         {view === 'translated' &&
-          page.regions.map((region) =>
+          regions.map((region) =>
             region.translatedText.trim() ? (
               <RegionMask
                 key={`mask-${region.id}`}
@@ -42,7 +51,7 @@ export const MobilePageStage = forwardRef<HTMLDivElement, MobilePageStageProps>(
               />
             ) : null,
           )}
-        {page.regions.map((region) => (
+        {regions.map((region) => (
           <RegionOverlay
             key={region.id}
             page={page}
@@ -111,7 +120,12 @@ function RegionOverlay({
     view === 'translated' && translated
       ? fitMaskedRegion(region, page.width, page.height)
       : region
-  const layout = fitRegionText(layoutRegion, text, page.width)
+  const layout = fitRegionText(
+    layoutRegion,
+    text,
+    page.width,
+    page.height,
+  )
   const orientation =
     region.orientation ?? (region.height > region.width * 1.35 ? 'vertical' : 'horizontal')
   const className = [

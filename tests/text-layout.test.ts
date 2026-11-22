@@ -34,9 +34,32 @@ describe('移动端文字排布', () => {
       },
       '加油哦',
       1080,
+      1600,
     )
     expect(layout.fontSize).toBeLessThanOrEqual(28)
     expect(layout.cqwFontSize).toBeLessThan(4)
+    expect(layout.fits).toBe(true)
+  })
+
+  it('按页面高度计算文字区域，并消除 OCR 输出中的硬换行', () => {
+    const region = {
+      ...manualRegion(),
+      x: 0.4,
+      y: 0.52,
+      width: 0.47,
+      height: 0.18,
+      translatedText:
+        '因为……\n“在见那个人的场合，\n使用收到的礼物”\n是自然的行为，\n也是合理的选择。',
+    }
+    const layout = fitRegionText(
+      region,
+      region.translatedText,
+      864,
+      1200,
+    )
+
+    expect(layout.textHeight).toBeCloseTo(0.18 * 1200 * 0.88)
+    expect(layout.lines.some((line) => line.includes('\n'))).toBe(false)
     expect(layout.fits).toBe(true)
   })
 

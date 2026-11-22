@@ -144,7 +144,13 @@ function mergeRegions(
   pageWidth: number,
   pageHeight: number,
 ): LocalOcrRegion {
-  const orientation = regionOrientation(regions[0])
+  const verticalCount = regions.filter(
+    (region) => regionOrientation(region) === 'vertical',
+  ).length
+  const orientation: Orientation =
+    verticalCount >= regions.length - verticalCount
+      ? 'vertical'
+      : 'horizontal'
   const sorted = [...regions].sort((left, right) => {
     if (orientation === 'vertical') {
       return right.x - left.x || left.y - right.y
@@ -156,16 +162,63 @@ function mergeRegions(
     sorted[0],
   )
   return {
-    sourceText: sorted
-      .map((region) => region.sourceText.trim())
-      .filter(Boolean)
-      .join('\n'),
+    sourceText: dedupeOcrLines(
+      sorted
+        .map((region) => region.sourceText.trim())
+        .filter(Boolean),
+    ).join('\n'),
     x: box.x,
     y: box.y,
     width: Math.min(pageWidth - box.x, box.width),
     height: Math.min(pageHeight - box.y, box.height),
     orientation,
   }
+}
+
+function dedupeOcrLines(lines: string[]): string[] {
+  const result: string[] = []
+  for (const line of lines) {
+    const normalized = normalizedOcrText(line)
+    const previousIndex = result.length - 1
+    if (!normalized || previousIndex < 0) {
+      result.push(line)
+      continue
+    }
+    const previous = result[previousIndex]
+    const previousNormalized = normalizedOcrText(previous)
+    if (!previousNormalized) {
+      result.push(line)
+      continue
+    }
+    const shorter =
+      normalized.length <= previousNormalized.length
+        ? normalized
+        : previousNormalized
+    const longer =
+      normalized.length > previousNormalized.length
+        ? normalized
+        : previousNormalized
+    let prefix = 0
+    while (
+      prefix < shorter.length &&
+      shorter[prefix] === longer[prefix]
+    ) {
+      prefix += 1
+    }
+    const sameText =
+      shorter.length >= 5 &&
+      textSimilarity(normalized, previousNormalized) >= 0.82
+    const truncatedVersion =
+      shorter.length >= 3 && prefix / shorter.length >= 0.62
+    if (sameText || truncatedVersion) {
+      if (normalized.length > previousNormalized.length) {
+        result[previousIndex] = line
+      }
+      continue
+    }
+    result.push(line)
+  }
+  return result
 }
 
 /**
@@ -277,6 +330,16 @@ function overlapRatio(
   return minimumArea > 0 ? intersection / minimumArea : 0
 }
 
+function centerDistance(
+  first: LocalOcrRegion,
+  second: LocalOcrRegion,
+): number {
+  return Math.hypot(
+    first.x + first.width / 2 - (second.x + second.width / 2),
+    first.y + first.height / 2 - (second.y + second.height / 2),
+  )
+}
+
 /**
  * Merge overlapping readings from the full-page pass and high-resolution
  * tiles. Duplicate boxes keep the reading with more characters; unrelated
@@ -292,7 +355,17 @@ export function mergeOcrRegionCandidates(
   for (const candidate of ordered) {
     const normalized = normalizedOcrText(candidate.sourceText)
     const duplicateIndex = accepted.findIndex((existing) => {
-      if (overlapRatio(candidate, existing) < 0.55) return false
+      const overlap = overlapRatio(candidate, existing)
+      if (overlap < 0.55) return false
+      const centerTolerance =
+        Math.max(
+          Math.min(candidate.width, existing.width),
+          Math.min(candidate.height, existing.height),
+        ) * 0.4
+      const sameVisualArea =
+        overlap >= 0.82 &&
+        centerDistance(candidate, existing) <= centerTolerance
+      if (sameVisualArea) return true
       return (
         textSimilarity(normalized, normalizedOcrText(existing.sourceText)) >=
         0.55
@@ -303,8 +376,13 @@ export function mergeOcrRegionCandidates(
       continue
     }
     const existing = accepted[duplicateIndex]
+    const candidateLength = candidate.sourceText.replace(/\s+/g, '').length
+    const existingLength = existing.sourceText.replace(/\s+/g, '').length
+    const candidateArea = candidate.width * candidate.height
+    const existingArea = existing.width * existing.height
     if (
-      normalized.length > normalizedOcrText(existing.sourceText).length
+      candidateLength > existingLength ||
+      (candidateLength === existingLength && candidateArea > existingArea)
     ) {
       accepted[duplicateIndex] = candidate
     }
