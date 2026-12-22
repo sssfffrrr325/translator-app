@@ -199,3 +199,36 @@ DeepSeek 请求：
 - 未发现原生崩溃或渲染异常。
 
 验证截图：`docs/android-emulator-layout-adapted.png`。
+
+## 阶段 12：1.4.3 公开发布验证
+
+测试日期：2026-12-22
+
+环境：
+
+- Windows 11
+- Node.js 24.21.0
+- pnpm 11.28.5
+- Microsoft OpenJDK 21.0.13.1
+- Android SDK Platform 36 / Build Tools 36.0.0
+- Gradle 8.14.3
+- Capacitor 8.6.2
+
+结果：
+
+- `pnpm lint`：通过，0 warning / 0 error。
+- `pnpm test`（线程池）：13 个测试文件、67 项测试全部通过。
+- `pnpm build`：通过，Vite 生成 Web 生产资源。
+- `gradle assembleRelease`：通过。
+- 发布签名：APK Signature Scheme v2 校验通过，证书 `CN=Manyitai`。
+- APK 版本：`1.4.3`，versionCode `11`，minSdk `24`，targetSdk `36`。
+- APK 清单不再包含 `android:debuggable=true`。
+- 发布产物：`dist-apk/manyitai-1.4.3.apk`（215,144,651 字节）。
+- SHA-256：`6bd9732953c52494d0fc6127f41f2de02de42a0f8eceb80c67aefa08ebcda525`。
+- 旧版 `manyitai-1.4.3-debug.apk` 仍保留在本地，未作为公开下载包发布。
+
+发布签名证书 SHA-256：
+
+```text
+38D3:FE6A:3D88:351A:A27A:9A16:2513:2E4C:C3AC:179C:E180:811E:B037:5647:18AE:1788
+```

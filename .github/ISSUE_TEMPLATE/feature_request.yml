@@ -1,0 +1,33 @@
+name: 功能建议
+description: 建议新的识别、翻译、排版或使用体验改进
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题？
+      description: 请描述当前使用场景和具体痛点。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 希望的功能
+      description: 描述你期望的交互或效果，不需要给出实现方案。
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息
+      description: 可附示例页面、现有替代做法或相关 Issue。
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 对你的影响
+      options:
+        - 阻塞主要使用流程
+        - 明显提升体验
+        - 锦上添花

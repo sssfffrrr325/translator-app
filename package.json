@@ -9,6 +9,7 @@
     "test": "vitest run",
     "android:sync": "pnpm build && cap sync android",
     "android:debug": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android-debug.ps1",
+    "android:release": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-android-release.ps1",
     "android:emulator": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-android-emulator.ps1",
     "android:open": "cap open android",
     "android:run": "pnpm build && cap run android",

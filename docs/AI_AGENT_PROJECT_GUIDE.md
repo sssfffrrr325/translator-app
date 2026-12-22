@@ -146,7 +146,7 @@ Capacitor WebView: android/app/src/main/assets/public
 - `scripts/build-android-debug.ps1`：前端构建、Capacitor 同步、Gradle APK、签名校验。
 - `scripts/start-android-emulator.ps1`：启动 AVD、配置代理、安装 APK、启动应用。
 - `scripts/cdp-eval.mjs`：开发期通过 Chrome DevTools Protocol 检查 WebView。
-- `tests/`：12 个 Vitest 测试文件。
+- `tests/`：13 个 Vitest 测试文件。
 - `docs/TEST_REPORT.md`：历史测试记录，不包含最新术语和视觉能力。
 
 ## 5. 路由与页面职责
@@ -706,14 +706,24 @@ pnpm test
 pnpm build
 pnpm android:sync
 pnpm android:debug
+pnpm android:release
 pnpm android:emulator
 ```
 
-当前输出：
+当前调试输出：
 
 ```text
 dist-apk\manyitai-1.4.3-debug.apk
 ```
+
+公开发布输出（需要本机 `android/keystore.properties` 与发布证书，二者不得提交）：
+
+```text
+dist-apk\manyitai-1.4.3.apk
+dist-apk\manyitai-1.4.3.apk.sha256
+```
+
+发布证书为独立 `CN=Manyitai` 证书，不是 Android Debug 证书。`android/keystore.properties`、`android/keystore/`、`*.jks` 和 `*.keystore` 已加入 `.gitignore`。没有发布密钥的贡献者应使用调试包或 Android Studio 构建，不要把任何签名材料提交到仓库。
 
 Android 工具：
 
@@ -734,7 +744,7 @@ AVD: Manyitai_API36
 
 当前自动化测试基线：
 
-- 12 个测试文件。
+- 13 个测试文件。
 - 67 项测试。
 - 覆盖页面、存储、术语、视觉提示、OCR 合并、翻译请求和自动管线。
 

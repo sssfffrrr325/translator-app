@@ -14,7 +14,14 @@ dist-ssr
 .tmp-edge-profile*
 mobile-home.png
 microsoft-jdk-21.0.13.1-windows-x64/
-dist-apk/*.apk
+dist-apk/
+.tools/
+
+# Local release signing material (never commit these)
+android/keystore.properties
+android/keystore/
+*.jks
+*.keystore
 
 # Editor directories and files
 .vscode/*
