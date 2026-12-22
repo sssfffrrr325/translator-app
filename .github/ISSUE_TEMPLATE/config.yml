@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 隐私说明
-    url: https://github.com/sssfffrrr/manyitai/blob/main/PRIVACY.md
+    url: https://github.com/sssfffrrr325/translator-app/blob/main/PRIVACY.md
     about: 了解本地数据、网络请求和第三方接口的处理方式。
   - name: 安全漏洞
-    url: https://github.com/sssfffrrr/manyitai/security/advisories/new
+    url: https://github.com/sssfffrrr325/translator-app/security/advisories/new
     about: 请私下报告安全漏洞，不要在公开 Issue 中披露细节。

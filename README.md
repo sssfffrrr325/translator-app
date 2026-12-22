@@ -4,13 +4,13 @@
 
 **面向 pixiv 的本地优先 Android 漫画翻译工作台**
 
-[![Latest release](https://img.shields.io/github/v/release/sssfffrrr/manyitai?color=6f42c1&label=Release)](https://github.com/sssfffrrr/manyitai/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/sssfffrrr325/translator-app?color=6f42c1&label=Release)](https://github.com/sssfffrrr325/translator-app/releases/latest)
 [![MIT License](https://img.shields.io/badge/License-MIT-22c55e)](LICENSE)
 [![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3ddc84)](https://developer.android.com/about/versions/nougat)
-[![Tests](https://img.shields.io/badge/tests-67%20passing-6f42c1)](https://github.com/sssfffrrr/manyitai/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-67%20passing-6f42c1)](https://github.com/sssfffrrr325/translator-app/actions/workflows/ci.yml)
 
-[下载 Android 版](https://github.com/sssfffrrr/manyitai/releases/latest) ·
-[问题反馈](https://github.com/sssfffrrr/manyitai/issues/new/choose) ·
+[下载 Android 版](https://github.com/sssfffrrr325/translator-app/releases/latest) ·
+[问题反馈](https://github.com/sssfffrrr325/translator-app/issues/new/choose) ·
 [隐私说明](PRIVACY.md)
 
 </div>
@@ -83,7 +83,7 @@
 
 ## 快速开始
 
-1. 前往 [Releases](https://github.com/sssfffrrr/manyitai/releases/latest) 下载 `manyitai-1.4.3.apk`。
+1. 前往 [Releases](https://github.com/sssfffrrr325/translator-app/releases/latest) 下载 `manyitai-1.4.3.apk`。
 2. 在 Android 7.0 及以上设备上允许「安装未知来源应用」，然后安装。
 3. 打开应用 → **设置**，填写：
    - API 地址，例如 DeepSeek 的 `https://api.deepseek.com`，或其他兼容 `chat/completions` 的服务；
@@ -163,11 +163,11 @@ pnpm android:release
 
 ## 版本历史
 
-当前版本 **1.4.3**（versionCode 11）。详细变更与下载校验值请查看 [Releases](https://github.com/sssfffrrr/manyitai/releases)。
+当前版本 **1.4.3**（versionCode 11）。详细变更与下载校验值请查看 [Releases](https://github.com/sssfffrrr325/translator-app/releases)。
 
 ## 问题反馈
 
-- 功能建议、使用问题：请使用 [Issue 模板](https://github.com/sssfffrrr/manyitai/issues/new/choose)。
+- 功能建议、使用问题：请使用 [Issue 模板](https://github.com/sssfffrrr325/translator-app/issues/new/choose)。
 - 提交日志或截图前，请先移除 API 密钥、Cookie、个人账号信息和你不希望公开的漫画图片。
 - 安全漏洞请按 [SECURITY.md](SECURITY.md) 私下报告。
 

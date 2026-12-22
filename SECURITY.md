@@ -8,7 +8,7 @@
 
 请不要在公开 Issue 中披露可利用细节。请通过仓库的 **Security → Report a vulnerability**（GitHub Security Advisories）私下提交：
 
-https://github.com/sssfffrrr/manyitai/security/advisories/new
+https://github.com/sssfffrrr325/translator-app/security/advisories/new
 
 如果该入口暂时不可用，可以先创建一个不含漏洞细节的 Issue，说明希望私下联系维护者。
 
